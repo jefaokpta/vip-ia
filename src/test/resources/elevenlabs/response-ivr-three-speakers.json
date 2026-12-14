@@ -1,0 +1,689 @@
+{
+  "language_code": "por",
+  "language_probability": 1,
+  "text": "Bem-vindo à Operadora Saúde. Saiba mais em operadora.com.br. Se o seu plano é individual, digite um. Ou digite dois. Se o seu plano é individual, digite um. Ou digite dois. Não reconhece áudio? Se o seu plano é pessoa física, ou para planos-",
+  "words": [
+    {
+      "text": "Bem-vindo",
+      "start": 0.04,
+      "end": 2.94,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 2.94,
+      "end": 2.96,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "à",
+      "start": 2.96,
+      "end": 5.86,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 5.86,
+      "end": 5.88,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "Operadora",
+      "start": 5.88,
+      "end": 8.78,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 8.78,
+      "end": 8.8,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "Saúde.",
+      "start": 8.8,
+      "end": 11.7,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 11.7,
+      "end": 11.72,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "Saiba",
+      "start": 11.72,
+      "end": 14.62,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 14.62,
+      "end": 14.64,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "mais",
+      "start": 14.64,
+      "end": 17.54,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 17.54,
+      "end": 17.56,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "em",
+      "start": 17.56,
+      "end": 20.46,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 20.46,
+      "end": 20.48,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "operadora.com.br.",
+      "start": 20.48,
+      "end": 23.4,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 23.4,
+      "end": 23.4,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "Se",
+      "start": 24.12,
+      "end": 24.9,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 24.9,
+      "end": 24.92,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "o",
+      "start": 24.92,
+      "end": 25.69,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 25.69,
+      "end": 25.71,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "seu",
+      "start": 25.71,
+      "end": 26.49,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 26.49,
+      "end": 26.51,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "plano",
+      "start": 26.51,
+      "end": 27.29,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 27.29,
+      "end": 27.31,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "é",
+      "start": 27.31,
+      "end": 28.08,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 28.08,
+      "end": 28.1,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "individual,",
+      "start": 28.1,
+      "end": 28.88,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 28.88,
+      "end": 28.9,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "digite",
+      "start": 28.9,
+      "end": 29.67,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 29.67,
+      "end": 29.69,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "um.",
+      "start": 29.69,
+      "end": 30.47,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 30.47,
+      "end": 30.49,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "Ou",
+      "start": 30.49,
+      "end": 31.27,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 31.27,
+      "end": 31.29,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "digite",
+      "start": 31.29,
+      "end": 32.06,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 32.06,
+      "end": 32.08,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "dois.",
+      "start": 32.08,
+      "end": 32.88,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 32.88,
+      "end": 32.88,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "Se",
+      "start": 38.5,
+      "end": 39.29,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 39.29,
+      "end": 39.31,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "o",
+      "start": 39.31,
+      "end": 40.09,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 40.09,
+      "end": 40.11,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "seu",
+      "start": 40.11,
+      "end": 40.9,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 40.9,
+      "end": 40.92,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "plano",
+      "start": 40.92,
+      "end": 41.7,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 41.7,
+      "end": 41.72,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "é",
+      "start": 41.72,
+      "end": 42.51,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 42.51,
+      "end": 42.53,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "individual,",
+      "start": 42.53,
+      "end": 43.31,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 43.31,
+      "end": 43.33,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "digite",
+      "start": 43.33,
+      "end": 44.12,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 44.12,
+      "end": 44.14,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "um.",
+      "start": 44.14,
+      "end": 44.92,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 44.92,
+      "end": 44.94,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "Ou",
+      "start": 44.94,
+      "end": 45.73,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 45.73,
+      "end": 45.75,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "digite",
+      "start": 45.75,
+      "end": 46.53,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 46.53,
+      "end": 46.55,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "dois.",
+      "start": 46.55,
+      "end": 47.36,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 47.36,
+      "end": 47.36,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "Não",
+      "start": 51.9,
+      "end": 52.23,
+      "type": "word",
+      "speaker_id": "speaker_2",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 52.23,
+      "end": 52.25,
+      "type": "spacing",
+      "speaker_id": "speaker_2",
+      "logprob": 0
+    },
+    {
+      "text": "reconhece",
+      "start": 52.25,
+      "end": 52.57,
+      "type": "word",
+      "speaker_id": "speaker_2",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 52.57,
+      "end": 52.59,
+      "type": "spacing",
+      "speaker_id": "speaker_2",
+      "logprob": 0
+    },
+    {
+      "text": "áudio?",
+      "start": 52.59,
+      "end": 52.94,
+      "type": "word",
+      "speaker_id": "speaker_2",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 52.94,
+      "end": 52.94,
+      "type": "spacing",
+      "speaker_id": "speaker_2",
+      "logprob": 0
+    },
+    {
+      "text": "Se",
+      "start": 53.22,
+      "end": 53.76,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 53.76,
+      "end": 53.78,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "o",
+      "start": 53.78,
+      "end": 54.32,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 54.32,
+      "end": 54.34,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "seu",
+      "start": 54.34,
+      "end": 54.87,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 54.87,
+      "end": 54.89,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "plano",
+      "start": 54.89,
+      "end": 55.43,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 55.43,
+      "end": 55.45,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "é",
+      "start": 55.45,
+      "end": 55.99,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 55.99,
+      "end": 56.01,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "pessoa",
+      "start": 56.01,
+      "end": 56.55,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 56.55,
+      "end": 56.57,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "física,",
+      "start": 56.57,
+      "end": 57.11,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 57.11,
+      "end": 57.13,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "ou",
+      "start": 57.13,
+      "end": 57.66,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 57.66,
+      "end": 57.68,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "para",
+      "start": 57.68,
+      "end": 58.22,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 58.22,
+      "end": 58.24,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "planos-",
+      "start": 58.24,
+      "end": 58.8,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    }
+  ],
+  "transcription_id": "tr-ivr",
+  "audio_duration_secs": 58.88
+}

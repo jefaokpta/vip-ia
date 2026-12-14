@@ -4,7 +4,7 @@
 Integração com o Scribe v3 da ElevenLabs (speech-to-text), sem SDK, sobre o `RestClient` do Spring. É a única parte do código que conhece o formato do JSON da ElevenLabs; o resto do sistema só enxerga `TranscriptionResult` e `Word`.
 
 ## Interface
-- `ElevenLabsTranscriptionProvider` (`@Component`, implementa `TranscriptionProvider`): `transcribe(audio: ByteArray): TranscriptionResult`. Envia `POST /v1/speech-to-text` multipart com `file`, `model_id`, `language_code` (de `TranscriptionProperties.language`), `diarize=true`, `num_speakers=2` e `tag_audio_events=false`.
+- `ElevenLabsTranscriptionProvider` (`@Component`, implementa `TranscriptionProvider`): `transcribe(audio: ByteArray): TranscriptionResult`. Envia `POST /v1/speech-to-text` multipart com `file`, `model_id`, `language_code` (de `TranscriptionProperties.language`), `diarize=true`, `num_speakers=2` e `tag_audio_events=false`. Mesmo com `num_speakers=2`, a API pode devolver mais falantes (caso real de URA em `response-ivr-three-speakers.json`).
 - `ElevenLabsProperties` (`@ConfigurationProperties(prefix = "elevenlabs")`): `apiKey`, `baseUrl`, `model`, `timeoutSeconds`.
 - `ElevenLabsConfig`: bean `elevenLabsRestClientBuilder` (`RestClient.Builder` com `baseUrl`, header `xi-api-key` e read timeout).
 - `ElevenLabsWords` (`@Component`): `readResponse(json): ElevenLabsResponse` e `parse(json): List<Word>`; `speaker_N` vira `N`, `word`/`spacing` viram `WordType.WORD`/`SPACING` e qualquer outro tipo vira `AUDIO_EVENT`.

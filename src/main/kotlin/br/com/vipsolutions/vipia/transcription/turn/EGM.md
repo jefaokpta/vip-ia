@@ -6,6 +6,7 @@ Agrupamento de palavras em turnos de fala, neutro em relação ao provedor e sem
 ## Interface
 - `Word(speaker: Int?, start: Double?, end: Double?, text: String, type: WordType)` e `WordType { WORD, SPACING, AUDIO_EVENT }`.
 - `Turn(speaker: Int, startSeconds: Double, endSeconds: Double, content: String)`.
+- O `speaker` não tem limite: a API pode devolver 3 ou mais falantes mesmo com `num_speakers=2`. Nada aqui junta ou renumera falantes.
 - `TurnBuilder.build(words: List<Word>): List<Turn>` (`object`, função pura); `MAX_GAP_SECONDS = 1.5`.
 - `TurnService.turnsOf(transcriptionId: Long): List<Turn>`: lê `TranscriptionRepository.findRawResponse`, converte com `ElevenLabsWords.parse` e chama `TurnBuilder`.
 

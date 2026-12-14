@@ -38,6 +38,22 @@ class ElevenLabsWordsTest {
         assertNull(response.transcriptionId)
     }
 
+    /**
+     * Caso real (URA, anonimizado): mesmo com num_speakers=2 a ElevenLabs devolveu três falantes.
+     * O falante 2 precisa ser preservado, e a pausa de 5,6 s no meio do falante 1 abre turno novo.
+     */
+    @Test
+    fun `ura real com tres falantes apesar de num_speakers 2`() {
+        val turns = TurnBuilder.build(words.parse(Fixtures.elevenLabsJson("response-ivr-three-speakers.json")))
+
+        assertEquals(listOf(0, 1, 1, 2, 1), turns.map { it.speaker })
+        assertEquals(
+            listOf(0.04 to 23.4, 24.12 to 32.88, 38.5 to 47.36, 51.9 to 52.94, 53.22 to 58.8),
+            turns.map { it.startSeconds to it.endSeconds },
+        )
+        assertEquals("Não reconhece áudio?", turns[3].content)
+    }
+
     @Test
     fun `parse three-speakers devolve os falantes 0 1 2`() {
         val result = words.parse(Fixtures.elevenLabsJson("response-three-speakers.json"))

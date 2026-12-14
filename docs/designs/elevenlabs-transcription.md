@@ -26,9 +26,9 @@ A saída estudada antes era gravar cada perna da ligação num canal separado, o
 ## Goals
 
 *   **Trocar o provedor:** toda transcrição nova passa pela ElevenLabs `scribe_v3`. Não sobra no vip-ia nenhum código, dependência (`com.deepgram:deepgram-java-sdk`) ou configuração (`DEEPGRAM_API_KEY`) da Deepgram.
-*   **Diarização com teto de dois falantes:**
-    *   A requisição vai com `diarize=true` e `num_speakers=2`. Segundo a documentação da ElevenLabs, `num_speakers` é o número **máximo** de falantes.
-    *   O campo `speaker` é o número tirado de `speaker_id` (`speaker_0` → 0). Se vier só um falante, há só um valor; se vierem mais de dois, os valores vão como vieram.
+*   **Diarização orientada a dois falantes:**
+    *   A requisição vai com `diarize=true` e `num_speakers=2`. A documentação da ElevenLabs chama `num_speakers` de número máximo, mas **na prática ele não é um teto**. Em 2026-12-14, uma gravação real de URA voltou com três falantes (`speaker_0`, `speaker_1` e `speaker_2`). O caso ficou registrado em `src/test/resources/elevenlabs/response-ivr-three-speakers.json`.
+    *   O campo `speaker` é o número tirado de `speaker_id` (`speaker_0` → 0). Se vier só um falante, há só um valor; se vierem mais de dois, os valores vão como vieram, sem limite e sem remapear.
     *   Sugestão para o front: alternar os lados pela paridade (0 à esquerda, 1 à direita, 2 à esquerda).
 *   **Turnos para a linha do tempo:** palavras seguidas do mesmo falante formam um turno. Um turno novo começa quando o falante muda ou quando há uma pausa maior que 1,5 s entre palavras. Itens do tipo `audio_event` ficam de fora.
 *   **Guardar a resposta bruta:** o JSON completo fica salvo junto da transcrição. Assim, mudar a regra de agrupamento não exige pagar outra transcrição.
@@ -42,7 +42,7 @@ A saída estudada antes era gravar cada perna da ligação num canal separado, o
 *   **Webhook e URL pré-assinada do S3:** fora desta versão. Ver a Alternativa C e quando reabri-la.
 *   **Gravar cada perna da ligação num canal separado:** descartado. Ver a Alternativa B.
 *   **Identificar papel ou nome:** atendente e cliente não são identificados (`detect_speaker_roles`, `infer_speaker_names`). A e B não indicam papel.
-*   **Mais de dois falantes:** URA, música de espera ou uma terceira voz caem em A ou B. É um custo aceito.
+*   **Tratar mais de dois falantes:** URA, música de espera ou uma terceira voz podem cair em A ou B, ou ganhar um falante próprio (2, 3…). Nos dois casos o dado passa adiante como veio, e a tela alterna os lados pela paridade. O vip-ia não junta nem renumera falantes.
 *   **Custo exato pela fatura do fornecedor:** o `usage_record` é só controle interno.
 *   **Cache dos turnos:** fora da v1. Entra só se a medição mostrar lentidão no GET de detalhe.
 *   **Dados antigos da Deepgram:** os dados de teste são apagados e o valor `DEEPGRAM` sai do `UsageProvider`.
@@ -160,6 +160,7 @@ Com 4 transcrições em paralelo e o pior caso de 300 s cada, o vip-ia faz no m�
 | Erro no `TurnBuilder` ou em `ElevenLabsWords` | Como os turnos são montados a cada leitura, um bug afeta a tela de todas as transcrições. | Testes unitários com fixtures no formato real. O dado guardado não é corrompido: corrigir o código corrige a leitura. |
 | Conta sem crédito ou chave inválida (401/402/403) | Toda tarefa processada durante o problema vai para FAILED. | Aceito. Log `error`, e o reprocessamento é manual (`POST /retry` por transcrição). |
 | ElevenLabs fora do ar ou com rate limit por muito tempo | As tarefas consomem as 6 tentativas e vão para FAILED. | Aceito. A mesma recuperação manual. |
+| API devolve mais falantes que `num_speakers` | Uma URA ou uma voz gravada vira um terceiro falante na tela. | Aceito: o dado é preservado e a tela alterna os lados. |
 | Acerto da diarização cai quando o volume crescer | A linha do tempo volta a mostrar falas trocadas. | Reabrir a Alternativa B se conferências manuais ou reclamações mostrarem acerto abaixo de 80%. |
 | Modo síncrono não dá conta | Fila PENDING crescendo sem parar, ou FAILED por timeout se repetindo. | Esses dois sinais reabrem a Alternativa C. |
 | Dados pessoais num novo fornecedor | O áudio das chamadas passa a ser processado pela ElevenLabs. | A ElevenLabs entra como operadora de dados (LGPD). O contrato fica com o negócio, fora deste design. |
@@ -208,7 +209,7 @@ Com 4 transcrições em paralelo e o pior caso de 300 s cada, o vip-ia faz no m�
 
 *   **Prós**: URA, música de espera ou uma terceira voz ganhariam um falante próprio.
 *   **Contras**: aumenta a chance de uma mesma pessoa ser dividida em dois falantes.
-*   **Motivo da rejeição**: Rejeitada pelo autor. O valor fica fixo em 2.
+*   **Motivo da rejeição**: Rejeitada pelo autor. O valor fica fixo em 2. Observação de 2026-12-14: mesmo com 2, a API pode devolver mais falantes; ver Goals.
 
 ### Alternativa G: Manter os dois fornecedores atrás de uma chave de configuração
 
@@ -416,7 +417,7 @@ O plano é dividido em quatro fases. Cada fase termina com `./tests.sh` passando
 *   **Sem Deepgram:** `grep -ri deepgram src build.gradle.kts` vazio.
 *   **Manual (dev):** rodar com a chave real e publicar a CDR de uma das 30 chamadas de amostra. Critérios de aceite:
     *   a tarefa chega a DONE e `raw_response` está preenchido;
-    *   no GET de detalhe, há no máximo 2 valores distintos de `speaker`, e cada troca de falante que se ouve no áudio corresponde a um turno novo;
+    *   numa chamada entre duas pessoas, sem URA, cada troca de falante que se ouve no áudio corresponde a um turno novo, e cada pessoa fica sempre com o mesmo `speaker`. Mais de dois valores de `speaker` não reprovam o teste, mas devem ser anotados;
     *   o `usage_record` tem provider `ELEVENLABS` e `audio_seconds` igual à duração do MP3, com tolerância de 1 s;
     *   o GET de detalhe responde em menos de 500 ms. Se passar disso, a Alternativa I (cache) é reaberta.
 *   **Tempo da ElevenLabs:** medir a gravação mais longa disponível. O aceite é ficar abaixo de 150 s, metade do timeout. Se passar, aumentar `elevenlabs.timeout-seconds` e `stuck-timeout` juntos.
