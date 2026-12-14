@@ -54,6 +54,29 @@ class ElevenLabsWordsTest {
         assertEquals("Não reconhece áudio?", turns[3].content)
     }
 
+    /**
+     * Caso real (conversa entre duas pessoas, anonimizado). A diarização acertou todas as trocas.
+     * Pausas de 1,46 s ficam no mesmo turno; a de 1,66 s antes de "Até logo." abre turno novo do mesmo falante.
+     */
+    @Test
+    fun `conversa real entre duas pessoas alterna os falantes`() {
+        val turns = TurnBuilder.build(words.parse(Fixtures.elevenLabsJson("response-two-people.json")))
+
+        assertEquals(listOf(0, 1, 0, 1, 0, 0), turns.map { it.speaker })
+        assertEquals(
+            listOf(
+                "Oi, fala aí, quem fala?",
+                "É o Fulano. Quem fala aí do outro lado?",
+                "É o Fulano dois. Tá chovendo por aí?",
+                "Não. Tááá bem sol aqui. Tá bem calor.",
+                "Ok, bom saber.",
+                "Até logo.",
+            ),
+            turns.map { it.content },
+        )
+        assertEquals(37.18 to 43.5, turns[3].startSeconds to turns[3].endSeconds)
+    }
+
     /** Caso real (mensagem gravada, anonimizado): um único falante vira um único turno. */
     @Test
     fun `gravacao real com um falante vira um turno so`() {

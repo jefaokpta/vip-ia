@@ -1,0 +1,561 @@
+{
+  "language_code": "por",
+  "language_probability": 1,
+  "text": "Oi, fala aí, quem fala? É o Fulano. Quem fala aí do outro lado? É o Fulano dois. Tá chovendo por aí? Não. Tááá bem sol aqui. Tá bem calor. Ok, bom saber. Até logo.",
+  "words": [
+    {
+      "text": "Oi,",
+      "start": 9.18,
+      "end": 9.76,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 9.76,
+      "end": 9.94,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "fala",
+      "start": 9.94,
+      "end": 10.26,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 10.26,
+      "end": 10.28,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "aí,",
+      "start": 10.28,
+      "end": 10.52,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 10.52,
+      "end": 10.64,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "quem",
+      "start": 10.64,
+      "end": 10.84,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 10.84,
+      "end": 10.94,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "fala?",
+      "start": 10.94,
+      "end": 11.34,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 11.34,
+      "end": 11.34,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "É",
+      "start": 18.62,
+      "end": 18.76,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 18.76,
+      "end": 18.8,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "o",
+      "start": 18.8,
+      "end": 18.92,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 18.92,
+      "end": 19.18,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "Fulano.",
+      "start": 19.18,
+      "end": 19.92,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 19.92,
+      "end": 20.94,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "Quem",
+      "start": 20.94,
+      "end": 21.1,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 21.1,
+      "end": 21.16,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "fala",
+      "start": 21.16,
+      "end": 21.36,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 21.36,
+      "end": 21.38,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "aí",
+      "start": 21.38,
+      "end": 21.46,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 21.46,
+      "end": 21.5,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "do",
+      "start": 21.5,
+      "end": 21.56,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 21.56,
+      "end": 21.6,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "outro",
+      "start": 21.6,
+      "end": 21.82,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 21.82,
+      "end": 21.88,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "lado?",
+      "start": 21.88,
+      "end": 22.22,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 22.22,
+      "end": 22.22,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "É",
+      "start": 28.12,
+      "end": 28.18,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 28.18,
+      "end": 28.34,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "o",
+      "start": 28.34,
+      "end": 28.4,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 28.4,
+      "end": 28.72,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "Fulano",
+      "start": 28.72,
+      "end": 29.42,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 29.42,
+      "end": 29.46,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "dois.",
+      "start": 29.46,
+      "end": 29.78,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 29.78,
+      "end": 31.0,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "Tá",
+      "start": 31.0,
+      "end": 31.1,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 31.1,
+      "end": 31.14,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "chovendo",
+      "start": 31.14,
+      "end": 31.68,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 31.68,
+      "end": 31.74,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "por",
+      "start": 31.74,
+      "end": 31.86,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 31.86,
+      "end": 31.92,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "aí?",
+      "start": 31.92,
+      "end": 32.1,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 32.1,
+      "end": 32.1,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "Não.",
+      "start": 37.18,
+      "end": 37.5,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 37.5,
+      "end": 38.7,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "Tááá",
+      "start": 38.7,
+      "end": 39.08,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 39.08,
+      "end": 39.6,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "bem",
+      "start": 39.6,
+      "end": 40.0,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 40.0,
+      "end": 41.46,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "sol",
+      "start": 41.46,
+      "end": 41.72,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 41.72,
+      "end": 41.8,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "aqui.",
+      "start": 41.8,
+      "end": 42.14,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 42.14,
+      "end": 42.78,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "Tá",
+      "start": 42.78,
+      "end": 42.9,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 42.9,
+      "end": 42.94,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "bem",
+      "start": 42.94,
+      "end": 43.1,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 43.1,
+      "end": 43.16,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "calor.",
+      "start": 43.16,
+      "end": 43.5,
+      "type": "word",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 43.5,
+      "end": 43.5,
+      "type": "spacing",
+      "speaker_id": "speaker_1",
+      "logprob": 0
+    },
+    {
+      "text": "Ok,",
+      "start": 47.48,
+      "end": 47.7,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 47.7,
+      "end": 48.0,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "bom",
+      "start": 48.0,
+      "end": 48.18,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 48.18,
+      "end": 48.22,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "saber.",
+      "start": 48.22,
+      "end": 48.7,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 48.7,
+      "end": 50.36,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "Até",
+      "start": 50.36,
+      "end": 50.66,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": " ",
+      "start": 50.66,
+      "end": 50.72,
+      "type": "spacing",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    },
+    {
+      "text": "logo.",
+      "start": 50.72,
+      "end": 51.04,
+      "type": "word",
+      "speaker_id": "speaker_0",
+      "logprob": 0
+    }
+  ],
+  "transcription_id": "tr-two-people",
+  "audio_duration_secs": 52.56
+}
