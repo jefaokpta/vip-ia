@@ -34,6 +34,12 @@ deepgram:
   api-key: ${DEEPGRAM_API_KEY}
   timeout-seconds: 300
 
+elevenlabs:
+  api-key: ${ELEVENLABS_API_KEY}
+  base-url: https://api.elevenlabs.io
+  model: scribe_v3
+  timeout-seconds: 300
+
 auth:
   jwt:
     secret: ${AUTH_JWT_SECRET}

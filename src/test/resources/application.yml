@@ -34,6 +34,12 @@ deepgram:
   api-key: test-deepgram-key
   timeout-seconds: 30
 
+elevenlabs:
+  api-key: test-elevenlabs-key
+  base-url: http://localhost:0
+  model: scribe_v3
+  timeout-seconds: 30
+
 auth:
   jwt:
     secret: test-secret

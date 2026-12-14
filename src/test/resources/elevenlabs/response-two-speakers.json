@@ -1,0 +1,15 @@
+{"language_code":"por","language_probability":0.99,"text":"Olá, bom dia. Bom dia. (risos) Pode falar.",
+ "transcription_id":"tr-abc","audio_duration_secs":42.5,"words":[
+ {"text":"Olá,","type":"word","start":0.5,"end":0.9,"speaker_id":"speaker_0","logprob":-0.1},
+ {"text":" ","type":"spacing","start":0.9,"end":1.0,"speaker_id":"speaker_0","logprob":0},
+ {"text":"bom","type":"word","start":1.0,"end":1.2,"speaker_id":"speaker_0","logprob":-0.1},
+ {"text":" ","type":"spacing","start":1.2,"end":1.3,"speaker_id":"speaker_0","logprob":0},
+ {"text":"dia.","type":"word","start":1.3,"end":1.75,"speaker_id":"speaker_0","logprob":-0.1},
+ {"text":" ","type":"spacing","start":1.75,"end":2.0,"speaker_id":"speaker_1","logprob":0},
+ {"text":"Bom","type":"word","start":2.0,"end":2.2,"speaker_id":"speaker_1","logprob":-0.1},
+ {"text":" ","type":"spacing","start":2.2,"end":2.3,"speaker_id":"speaker_1","logprob":0},
+ {"text":"dia.","type":"word","start":2.3,"end":2.6,"speaker_id":"speaker_1","logprob":-0.1},
+ {"text":"(risos)","type":"audio_event","start":3.0,"end":3.5,"speaker_id":"speaker_1","logprob":0},
+ {"text":"Pode","type":"word","start":4.5,"end":4.8,"speaker_id":"speaker_1","logprob":-0.1},
+ {"text":" ","type":"spacing","start":4.8,"end":4.9,"speaker_id":"speaker_1","logprob":0},
+ {"text":"falar.","type":"word","start":4.9,"end":5.3,"speaker_id":"speaker_1","logprob":-0.1}]}
