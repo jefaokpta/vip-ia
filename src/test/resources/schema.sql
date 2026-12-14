@@ -20,23 +20,12 @@ CREATE TABLE IF NOT EXISTS transcription
     audio_seconds       DOUBLE,
     language            VARCHAR(20),
     model               VARCHAR(50),
-    deepgram_request_id VARCHAR(255),
+    provider_transcription_id VARCHAR(255),
     transcript          TEXT,
+    raw_response        CLOB,
     created_at          TIMESTAMP(3)  NOT NULL,
     updated_at          TIMESTAMP(3)  NOT NULL,
     CONSTRAINT uk_transcription_cdr_record UNIQUE (company_id, cdr_unique_id, record_name)
-);
-
-CREATE TABLE IF NOT EXISTS transcription_utterance
-(
-    id               BIGINT AUTO_INCREMENT PRIMARY KEY,
-    transcription_id BIGINT NOT NULL,
-    speaker          INT    NOT NULL,
-    start_seconds    DOUBLE NOT NULL,
-    end_seconds      DOUBLE NOT NULL,
-    content          TEXT   NOT NULL,
-    confidence       DOUBLE,
-    CONSTRAINT fk_utterance_transcription FOREIGN KEY (transcription_id) REFERENCES transcription (id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS usage_record

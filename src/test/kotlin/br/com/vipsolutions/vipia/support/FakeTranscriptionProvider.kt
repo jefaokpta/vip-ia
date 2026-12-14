@@ -1,8 +1,8 @@
 package br.com.vipsolutions.vipia.support
 
+import br.com.vipsolutions.vipia.support.Fixtures.elevenLabsJson
 import br.com.vipsolutions.vipia.transcription.provider.TranscriptionProvider
 import br.com.vipsolutions.vipia.transcription.provider.TranscriptionResult
-import br.com.vipsolutions.vipia.transcription.provider.Utterance
 
 class FakeTranscriptionProvider : TranscriptionProvider {
 
@@ -18,15 +18,12 @@ class FakeTranscriptionProvider : TranscriptionProvider {
 
     companion object {
         fun sampleResult() = TranscriptionResult(
-            transcript = "Olá, bom dia. Bom dia, em que posso ajudar?",
-            utterances = listOf(
-                Utterance(speaker = 0, startSeconds = 0.5, endSeconds = 1.75, content = "Olá, bom dia.", confidence = 0.97),
-                Utterance(speaker = 1, startSeconds = 2.0, endSeconds = 4.0, content = "Bom dia, em que posso ajudar?", confidence = 0.95),
-            ),
+            transcript = "Olá, bom dia. Bom dia. (risos) Pode falar.",
             audioSeconds = 42.5,
-            language = "pt-BR",
-            model = "nova-3",
-            requestId = "req-123",
+            language = "por",
+            model = "scribe_v3",
+            providerTranscriptionId = "tr-fake",
+            rawResponse = elevenLabsJson("response-two-speakers.json"),
         )
     }
 }

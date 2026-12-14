@@ -1,13 +1,14 @@
 package br.com.vipsolutions.vipia.transcription.api
 
 import br.com.vipsolutions.vipia.support.Fixtures
+import br.com.vipsolutions.vipia.support.Fixtures.elevenLabsJson
 import br.com.vipsolutions.vipia.support.IntegrationTest
 import br.com.vipsolutions.vipia.support.TestTokens
 import br.com.vipsolutions.vipia.transcription.TranscriptionRepository
 import br.com.vipsolutions.vipia.transcription.TranscriptionStatus
-import br.com.vipsolutions.vipia.transcription.TranscriptionUtteranceEntity
-import br.com.vipsolutions.vipia.transcription.TranscriptionUtteranceRepository
+import org.hamcrest.Matchers.hasItem
 import org.hamcrest.Matchers.hasSize
+import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -20,12 +21,10 @@ import java.time.Instant
 class TranscriptionControllerTest : IntegrationTest() {
 
     @Autowired lateinit var repository: TranscriptionRepository
-    @Autowired lateinit var utteranceRepository: TranscriptionUtteranceRepository
 
     private fun doneTask(recordName: String, companyId: String = "100023", start: Instant = Instant.parse("2026-10-14T15:30:00Z"), peer: String = "12"): Long {
         val id = repository.save(Fixtures.task(companyId = companyId, recordName = recordName, callStartTime = start, peer = peer)).id!!
-        repository.markDone(id, 42.5, "pt-BR", "nova-3", "req-$id", "Olá, bom dia.", Fixtures.NOW)
-        utteranceRepository.save(TranscriptionUtteranceEntity(transcriptionId = id, speaker = 0, startSeconds = 0.5, endSeconds = 1.75, content = "Olá, bom dia.", confidence = 0.97))
+        repository.markDone(id, 42.5, "por", "scribe_v3", "tr-$id", elevenLabsJson("response-two-speakers.json"), "Olá, bom dia.", Fixtures.NOW)
         return id
     }
 
@@ -77,8 +76,11 @@ class TranscriptionControllerTest : IntegrationTest() {
             .andExpect(jsonPath("$.summary.id").value(id))
             .andExpect(jsonPath("$.summary.status").value("DONE"))
             .andExpect(jsonPath("$.transcript").value("Olá, bom dia."))
+            .andExpect(jsonPath("$.utterances", hasSize<Any>(3)))
             .andExpect(jsonPath("$.utterances[0].speaker").value(0))
             .andExpect(jsonPath("$.utterances[0].content").value("Olá, bom dia."))
+            .andExpect(jsonPath("$.utterances[2].startSeconds").value(4.5))
+            .andExpect(jsonPath("$.utterances[0].confidence").doesNotExist())
     }
 
     @Test
@@ -103,6 +105,18 @@ class TranscriptionControllerTest : IntegrationTest() {
             .andExpect(status().isOk)
             .andExpect(jsonPath("$", hasSize<Any>(2)))
             .andExpect(jsonPath("$[0].summary.recordName").value("rec-1"))
+            .andExpect(jsonPath("$[0].utterances", hasSize<Any>(3)))
+    }
+
+    @Test
+    fun `by-cdr nao traz gravacao de outra empresa`() {
+        doneTask("rec-1")
+        doneTask("x", companyId = "999999")
+
+        mockMvc.perform(get("/transcriptions/by-cdr/1772633126.1880").header("Authorization", TestTokens.bearer(companyId = "100023")))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$", hasSize<Any>(1)))
+            .andExpect(jsonPath("$[*].summary.recordName", not(hasItem("x"))))
     }
 
     @Test

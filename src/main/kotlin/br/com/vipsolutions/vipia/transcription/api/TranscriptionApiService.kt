@@ -4,11 +4,11 @@ import br.com.vipsolutions.vipia.common.PageResponse
 import br.com.vipsolutions.vipia.transcription.TranscriptionEntity
 import br.com.vipsolutions.vipia.transcription.TranscriptionRepository
 import br.com.vipsolutions.vipia.transcription.TranscriptionStatus
-import br.com.vipsolutions.vipia.transcription.TranscriptionUtteranceRepository
 import br.com.vipsolutions.vipia.transcription.api.dto.TranscriptionDetail
 import br.com.vipsolutions.vipia.transcription.api.dto.TranscriptionFilter
 import br.com.vipsolutions.vipia.transcription.api.dto.TranscriptionSummary
 import br.com.vipsolutions.vipia.transcription.api.dto.UtteranceResponse
+import br.com.vipsolutions.vipia.transcription.turn.TurnService
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
@@ -18,7 +18,7 @@ import java.time.Clock
 @Service
 class TranscriptionApiService(
     private val repository: TranscriptionRepository,
-    private val utteranceRepository: TranscriptionUtteranceRepository,
+    private val turnService: TurnService,
     private val queryRepository: TranscriptionQueryRepository,
     private val clock: Clock,
 ) {
@@ -44,7 +44,7 @@ class TranscriptionApiService(
         transcript = entity.transcript,
         language = entity.language,
         model = entity.model,
-        utterances = utteranceRepository.findByTranscriptionIdOrderByStartSeconds(requireNotNull(entity.id)).map(::UtteranceResponse),
+        utterances = turnService.turnsOf(requireNotNull(entity.id)).map(::UtteranceResponse),
     )
 
     private fun notFound() = ResponseStatusException(HttpStatus.NOT_FOUND, "Transcricao nao encontrada")

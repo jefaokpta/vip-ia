@@ -2,7 +2,7 @@ package br.com.vipsolutions.vipia.transcription.api.dto
 
 import br.com.vipsolutions.vipia.transcription.TranscriptionEntity
 import br.com.vipsolutions.vipia.transcription.TranscriptionStatus
-import br.com.vipsolutions.vipia.transcription.TranscriptionUtteranceEntity
+import br.com.vipsolutions.vipia.transcription.turn.Turn
 import java.time.Instant
 
 data class TranscriptionFilter(
@@ -54,14 +54,12 @@ data class UtteranceResponse(
     val startSeconds: Double,
     val endSeconds: Double,
     val content: String,
-    val confidence: Double?,
 ) {
-    constructor(entity: TranscriptionUtteranceEntity) : this(
-        speaker = entity.speaker,
-        startSeconds = entity.startSeconds,
-        endSeconds = entity.endSeconds,
-        content = entity.content,
-        confidence = entity.confidence,
+    constructor(turn: Turn) : this(
+        speaker = turn.speaker,
+        startSeconds = turn.startSeconds,
+        endSeconds = turn.endSeconds,
+        content = turn.content,
     )
 }
 

@@ -5,7 +5,6 @@ import br.com.vipsolutions.vipia.support.Fixtures.NOW
 import br.com.vipsolutions.vipia.support.IntegrationTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
@@ -15,9 +14,6 @@ class TranscriptionRepositoryTest : IntegrationTest() {
 
     @Autowired
     lateinit var repository: TranscriptionRepository
-
-    @Autowired
-    lateinit var utteranceRepository: TranscriptionUtteranceRepository
 
     @Test
     fun `salva e le uma tarefa com todos os campos`() {
@@ -80,13 +76,35 @@ class TranscriptionRepositoryTest : IntegrationTest() {
         repository.markFailed(id, 2, "erro fatal", NOW)
         assertEquals(TranscriptionStatus.FAILED, repository.findById(id).get().status)
 
-        repository.markDone(id, 42.5, "pt-BR", "nova-3", "req-1", "Olá", NOW)
+        repository.markDone(id, 42.5, "por", "scribe_v3", "tr-1", "{\"words\":[]}", "Olá", NOW)
         repository.findById(id).get().let {
             assertEquals(TranscriptionStatus.DONE, it.status)
             assertEquals(42.5, it.audioSeconds)
             assertEquals("Olá", it.transcript)
+            assertEquals("tr-1", it.providerTranscriptionId)
             assertNull(it.lastError)
         }
+    }
+
+    @Test
+    fun `markDone aceita providerTranscriptionId nulo e findRawResponse devolve o json`() {
+        val id = repository.save(Fixtures.task()).id!!
+        val json = Fixtures.elevenLabsJson("response-no-duration.json")
+
+        assertNull(repository.findRawResponse(id))
+        repository.markDone(id, 5.3, "por", "scribe_v3", null, json, "Olá", NOW)
+
+        assertNull(repository.findById(id).get().providerTranscriptionId)
+        assertEquals(json, repository.findRawResponse(id))
+    }
+
+    @Test
+    fun `findDue nao quebra com raw_response gravado`() {
+        val id = repository.save(Fixtures.task()).id!!
+        repository.markDone(id, 42.5, "por", "scribe_v3", "tr-1", Fixtures.elevenLabsJson("response-two-speakers.json"), "Olá", NOW)
+        repository.markRetry(id, 1, NOW.minusSeconds(1), "reprocessar", NOW)
+
+        assertEquals(listOf(id), repository.findDue(NOW, 10).map { it.id })
     }
 
     @Test
@@ -112,20 +130,5 @@ class TranscriptionRepositoryTest : IntegrationTest() {
             assertEquals(TranscriptionStatus.PENDING, it.status)
             assertEquals(0, it.attempts)
         }
-    }
-
-    @Test
-    fun `utterances sao salvas, lidas em ordem e apagadas por transcricao`() {
-        val id = repository.save(Fixtures.task()).id!!
-        utteranceRepository.saveAll(
-            listOf(
-                TranscriptionUtteranceEntity(transcriptionId = id, speaker = 1, startSeconds = 2.0, endSeconds = 3.0, content = "segunda", confidence = 0.9),
-                TranscriptionUtteranceEntity(transcriptionId = id, speaker = 0, startSeconds = 0.5, endSeconds = 1.5, content = "primeira", confidence = null),
-            )
-        )
-
-        assertEquals(listOf("primeira", "segunda"), utteranceRepository.findByTranscriptionIdOrderByStartSeconds(id).map { it.content })
-        assertEquals(2, utteranceRepository.deleteByTranscriptionId(id))
-        assertTrue(utteranceRepository.findByTranscriptionIdOrderByStartSeconds(id).isEmpty())
     }
 }

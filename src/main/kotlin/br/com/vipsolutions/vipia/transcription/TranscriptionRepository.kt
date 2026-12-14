@@ -15,11 +15,15 @@ interface TranscriptionRepository : CrudRepository<TranscriptionEntity, Long> {
     fun findByCompanyIdAndCdrUniqueIdOrderByRecordName(companyId: String, cdrUniqueId: String): List<TranscriptionEntity>
 
     @Query(
-        """SELECT * FROM transcription
+        """SELECT id, company_id, cdr_unique_id, record_name, status, attempts, next_attempt_at, last_error,
+                  call_start_time, src, destination, peer, disposition, userfield, call_duration,
+                  audio_seconds, language, model, provider_transcription_id, transcript, created_at, updated_at
+           FROM transcription
            WHERE status IN ('PENDING', 'RETRY') AND next_attempt_at <= :now
            ORDER BY next_attempt_at
            LIMIT :limit"""
     )
+    /** Lista explícita de colunas, sem `raw_response`, para a fila não carregar o JSON. */
     fun findDue(@Param("now") now: Instant, @Param("limit") limit: Int): List<TranscriptionEntity>
 
     /** Reivindica a tarefa de forma atômica: retorna 1 só para quem conseguiu mudar para PROCESSING. */
@@ -54,7 +58,8 @@ interface TranscriptionRepository : CrudRepository<TranscriptionEntity, Long> {
     @Query(
         """UPDATE transcription
            SET status = 'DONE', audio_seconds = :audioSeconds, language = :language, model = :model,
-               deepgram_request_id = :requestId, transcript = :transcript, last_error = NULL, updated_at = :now
+               provider_transcription_id = :providerTranscriptionId, raw_response = :rawResponse,
+               transcript = :transcript, last_error = NULL, updated_at = :now
            WHERE id = :id"""
     )
     fun markDone(
@@ -62,10 +67,15 @@ interface TranscriptionRepository : CrudRepository<TranscriptionEntity, Long> {
         @Param("audioSeconds") audioSeconds: Double,
         @Param("language") language: String,
         @Param("model") model: String,
-        @Param("requestId") requestId: String,
+        @Param("providerTranscriptionId") providerTranscriptionId: String?,
+        @Param("rawResponse") rawResponse: String,
         @Param("transcript") transcript: String,
         @Param("now") now: Instant,
     ): Int
+
+    /** JSON bruto do provedor; NULL enquanto a transcrição não foi concluída. */
+    @Query("SELECT raw_response FROM transcription WHERE id = :id")
+    fun findRawResponse(@Param("id") id: Long): String?
 
     /** Usado no boot: tarefas que ficaram em PROCESSING (app caiu no meio) voltam para a fila. */
     @Modifying

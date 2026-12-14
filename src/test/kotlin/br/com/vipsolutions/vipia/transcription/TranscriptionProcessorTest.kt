@@ -4,6 +4,7 @@ import br.com.vipsolutions.vipia.support.FakeRecordingStorage
 import br.com.vipsolutions.vipia.support.FakeTranscriptionProvider
 import br.com.vipsolutions.vipia.support.Fixtures
 import br.com.vipsolutions.vipia.support.Fixtures.NOW
+import br.com.vipsolutions.vipia.support.Fixtures.elevenLabsJson
 import br.com.vipsolutions.vipia.support.IntegrationTest
 import br.com.vipsolutions.vipia.transcription.provider.TranscriptionFailedException
 import br.com.vipsolutions.vipia.usage.UsageProvider
@@ -22,7 +23,6 @@ import java.time.ZoneOffset
 class TranscriptionProcessorTest : IntegrationTest() {
 
     @Autowired lateinit var repository: TranscriptionRepository
-    @Autowired lateinit var utteranceRepository: TranscriptionUtteranceRepository
     @Autowired lateinit var usageRepository: UsageRecordRepository
     @Autowired lateinit var completionService: TranscriptionCompletionService
     @Autowired lateinit var properties: TranscriptionProperties
@@ -49,7 +49,7 @@ class TranscriptionProcessorTest : IntegrationTest() {
     }
 
     @Test
-    fun `transcricao bem sucedida grava texto, falas e consumo`() {
+    fun `transcricao bem sucedida grava texto, json bruto e consumo`() {
         val task = repository.save(Fixtures.task())
         givenAudio(task)
 
@@ -57,12 +57,15 @@ class TranscriptionProcessorTest : IntegrationTest() {
 
         val done = repository.findById(task.id!!).get()
         assertEquals(TranscriptionStatus.DONE, done.status)
-        assertEquals("Olá, bom dia. Bom dia, em que posso ajudar?", done.transcript)
+        assertEquals("Olá, bom dia. Bom dia. (risos) Pode falar.", done.transcript)
         assertEquals(42.5, done.audioSeconds)
-        assertEquals("req-123", done.deepgramRequestId)
-        assertEquals(2, utteranceRepository.findByTranscriptionIdOrderByStartSeconds(task.id!!).size)
+        assertEquals("tr-fake", done.providerTranscriptionId)
+        assertEquals(
+            elevenLabsJson("response-two-speakers.json"),
+            jdbcTemplate.queryForObject("SELECT raw_response FROM transcription WHERE id = ?", String::class.java, task.id),
+        )
         val usage = usageRepository.findByReferenceIdAndUsageType(task.id!!, UsageType.TRANSCRIPTION).single()
-        assertEquals(UsageProvider.DEEPGRAM, usage.provider)
+        assertEquals(UsageProvider.ELEVENLABS, usage.provider)
         assertEquals(42.5, usage.audioSeconds)
         assertEquals("100023", usage.companyId)
         assertNull(usage.cost)
@@ -72,7 +75,7 @@ class TranscriptionProcessorTest : IntegrationTest() {
     fun `transcricao vazia conclui como DONE`() {
         val task = repository.save(Fixtures.task())
         givenAudio(task)
-        provider.result = FakeTranscriptionProvider.sampleResult().copy(transcript = "", utterances = emptyList())
+        provider.result = FakeTranscriptionProvider.sampleResult().copy(transcript = "", rawResponse = elevenLabsJson("response-silence.json"))
 
         processor.processDueTasks()
 
@@ -110,14 +113,14 @@ class TranscriptionProcessorTest : IntegrationTest() {
     fun `erro nao retentavel vira FAILED na primeira tentativa`() {
         val task = repository.save(Fixtures.task())
         givenAudio(task)
-        provider.error = TranscriptionFailedException("Deepgram HTTP 400", retryable = false)
+        provider.error = TranscriptionFailedException("ElevenLabs HTTP 400", retryable = false)
 
         processor.processDueTasks()
 
         val failed = repository.findById(task.id!!).get()
         assertEquals(TranscriptionStatus.FAILED, failed.status)
         assertEquals(1, failed.attempts)
-        assertEquals("Deepgram HTTP 400", failed.lastError)
+        assertEquals("ElevenLabs HTTP 400", failed.lastError)
     }
 
     @Test

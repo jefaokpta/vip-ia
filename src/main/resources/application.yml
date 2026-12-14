@@ -30,10 +30,6 @@ aws:
     recordings:
       bucket: ${AWS_S3_RECORDINGS_BUCKET}
 
-deepgram:
-  api-key: ${DEEPGRAM_API_KEY}
-  timeout-seconds: 300
-
 elevenlabs:
   api-key: ${ELEVENLABS_API_KEY}
   base-url: https://api.elevenlabs.io
@@ -56,8 +52,8 @@ vip-ia:
     max-concurrency: 4
     max-attempts: 6
     retry-base-delay: PT1M
-    language: pt-BR
-    # maior que deepgram.timeout-seconds + download do S3
+    language: pt
+    # maior que elevenlabs.timeout-seconds + download do S3
     stuck-timeout: PT10M
 
 management:

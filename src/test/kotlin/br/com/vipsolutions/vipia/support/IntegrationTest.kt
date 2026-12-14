@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc
         "auth.jwt.secret=" + TestTokens.SECRET,
         "aws.s3.region=us-east-1",
         "aws.s3.recordings.bucket=recordings-bucket-test",
+        "elevenlabs.api-key=test-elevenlabs-key",
     ]
 )
 @AutoConfigureMockMvc
@@ -32,7 +33,6 @@ abstract class IntegrationTest {
 
     @BeforeEach
     fun cleanDatabase() {
-        jdbcTemplate.execute("DELETE FROM transcription_utterance")
         jdbcTemplate.execute("DELETE FROM usage_record")
         jdbcTemplate.execute("DELETE FROM transcription")
     }

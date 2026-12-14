@@ -13,7 +13,7 @@ import java.util.concurrent.Semaphore
 /**
  * Consome a fila de transcrições: busca tarefas vencidas, reivindica cada uma atomicamente (claim), baixa o
  * áudio, transcreve e conclui. Falha vira RETRY (com backoff) ou FAILED. Roda cada tarefa numa virtual thread,
- * limitado por maxConcurrency para controlar custo e rate limit da Deepgram.
+ * limitado por maxConcurrency para controlar custo e rate limit da ElevenLabs.
  */
 @Service
 class TranscriptionProcessor(

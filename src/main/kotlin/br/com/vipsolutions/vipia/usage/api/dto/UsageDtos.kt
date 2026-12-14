@@ -13,7 +13,7 @@ data class UsageSummary(
     val audioSeconds: Double,
     val inputTokens: Long,
     val outputTokens: Long,
-    /** NULL quando o provedor não informa custo (Deepgram): o financeiro aplica o preço por minuto. */
+    /** Controle interno de consumo; não é base de faturamento (a IA é vendida por assinatura). `cost` fica NULL. */
     val cost: BigDecimal?,
 )
 

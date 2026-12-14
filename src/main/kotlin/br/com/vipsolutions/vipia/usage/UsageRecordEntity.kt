@@ -6,8 +6,8 @@ import java.math.BigDecimal
 import java.time.Instant
 
 /**
- * Consumo de um provedor externo. A Deepgram não informa custo na resposta: em TRANSCRIPTION o cost fica
- * NULL e o relatório financeiro aplica o preço por minuto sobre audioSeconds.
+ * Consumo de um provedor externo. Controle interno de consumo; não é base de faturamento (a IA é vendida
+ * por assinatura). `cost` fica NULL.
  */
 @Table("usage_record")
 data class UsageRecordEntity(

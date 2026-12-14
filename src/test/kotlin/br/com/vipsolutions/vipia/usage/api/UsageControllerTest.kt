@@ -23,7 +23,7 @@ class UsageControllerTest : IntegrationTest() {
             companyId = companyId,
             usageType = UsageType.TRANSCRIPTION,
             referenceId = 1,
-            provider = UsageProvider.DEEPGRAM,
+            provider = UsageProvider.ELEVENLABS,
             model = "nova-3",
             audioSeconds = seconds,
             createdAt = Instant.parse(at),
@@ -46,7 +46,7 @@ class UsageControllerTest : IntegrationTest() {
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.companyId").value("100023"))
             .andExpect(jsonPath("$.items", hasSize<Any>(1)))
-            .andExpect(jsonPath("$.items[0].provider").value("DEEPGRAM"))
+            .andExpect(jsonPath("$.items[0].provider").value("ELEVENLABS"))
             .andExpect(jsonPath("$.items[0].usageType").value("TRANSCRIPTION"))
             .andExpect(jsonPath("$.items[0].model").value("nova-3"))
             .andExpect(jsonPath("$.items[0].records").value(2))
