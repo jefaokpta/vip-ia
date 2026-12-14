@@ -13,7 +13,7 @@ data class UsageSummary(
     val audioSeconds: Double,
     val inputTokens: Long,
     val outputTokens: Long,
-    /** Controle interno de consumo; não é base de faturamento (a IA é vendida por assinatura). `cost` fica NULL. */
+    /** Controle interno de consumo; não é base de faturamento (a IA é vendida por assinatura). `cost` em USD, pela tarifa configurada do provedor. */
     val cost: BigDecimal?,
 )
 

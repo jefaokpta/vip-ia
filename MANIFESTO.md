@@ -142,7 +142,7 @@ Não há tabela de falas: os turnos (`speaker`, início, fim, texto) são montad
   `model`, `audio_seconds`, `input_tokens`, `output_tokens`, `cost` (nullable), `created_at`
 - Índice por `(company_id, created_at)`
 - É controle interno de consumo, não base de faturamento (a IA é vendida por assinatura). A ElevenLabs não devolve
-  custo na resposta: em transcrições `cost` fica NULL. No OpenRouter o custo vem na resposta e é gravado.
+  custo na resposta: em transcrições `cost` = `audio_seconds` × `elevenlabs.cost-per-hour` (padrão US$ 0,20, env `ELEVENLABS_COST_PER_HOUR`) ÷ 3600, com 6 casas. No OpenRouter o custo vem na resposta e é gravado.
 
 ### Fase 2
 

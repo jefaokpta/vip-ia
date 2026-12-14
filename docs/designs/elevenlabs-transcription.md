@@ -33,7 +33,7 @@ A saída estudada antes era gravar cada perna da ligação num canal separado, o
 *   **Turnos para a linha do tempo:** palavras seguidas do mesmo falante formam um turno. Um turno novo começa quando o falante muda ou quando há uma pausa maior que 1,5 s entre palavras. Itens do tipo `audio_event` ficam de fora.
 *   **Guardar a resposta bruta:** o JSON completo fica salvo junto da transcrição. Assim, mudar a regra de agrupamento não exige pagar outra transcrição.
 *   **Mesmo fluxo de tarefas:** os estados PENDING, PROCESSING, RETRY, DONE e FAILED, o backoff, o limite de 4 transcrições em paralelo e a recuperação de tarefas travadas funcionam como hoje. O timeout HTTP é de 300 s, menor que o `stuck-timeout` de 10 min, para que uma chamada lenta não seja tratada como travada.
-*   **Uso registrado como controle interno:** cada transcrição concluída grava um `usage_record` com provider `ELEVENLABS` e `audio_seconds`. Esse registro não alimenta faturamento: a tarifação das chamadas é feita no vip-pabx-manager e a IA é vendida por assinatura. `cost` fica NULL.
+*   **Uso registrado como controle interno:** cada transcrição concluída grava um `usage_record` com provider `ELEVENLABS` e `audio_seconds`. Esse registro não alimenta faturamento: a tarifação das chamadas é feita no vip-pabx-manager e a IA é vendida por assinatura. `cost` = `audio_seconds` × `elevenlabs.cost-per-hour` (padrão US$ 0,20, env `ELEVENLABS_COST_PER_HOUR`) ÷ 3600, com 6 casas. A tarifa foi conferida no painel da ElevenLabs em 2026-12-14: duas transcrições de 58,88 s e 13,22 s custaram US$ 0,0033 e US$ 0,00075. Nesse cálculo vale o preço da API, não o dos créditos do plano.
 *   **Contrato da API:** `UtteranceResponse` perde o campo `confidence`, porque a ElevenLabs não informa confiança por turno. Os demais campos (`speaker`, `startSeconds`, `endSeconds`, `content`) não mudam. O front Angular tira as referências a `confidence` (dependência coordenada).
 *   **Banco no formato novo:** a regra do AGENTS.md "nunca altere um `.sql` já existente" ganha uma exceção **só nesta mudança**, autorizada pelo autor porque o vip-ia não está em produção. Os SQL de `transcription` e `transcription_utterance` são editados ou apagados, e o `src/test/resources/schema.sql` acompanha.
 
@@ -43,7 +43,7 @@ A saída estudada antes era gravar cada perna da ligação num canal separado, o
 *   **Gravar cada perna da ligação num canal separado:** descartado. Ver a Alternativa B.
 *   **Identificar papel ou nome:** atendente e cliente não são identificados (`detect_speaker_roles`, `infer_speaker_names`). A e B não indicam papel.
 *   **Tratar mais de dois falantes:** URA, música de espera ou uma terceira voz podem cair em A ou B, ou ganhar um falante próprio (2, 3…). Nos dois casos o dado passa adiante como veio, e a tela alterna os lados pela paridade. O vip-ia não junta nem renumera falantes.
-*   **Custo exato pela fatura do fornecedor:** o `usage_record` é só controle interno.
+*   **Custo exato pela fatura do fornecedor:** o `cost` é uma estimativa pela tarifa configurada. Ele não é conciliado com a fatura da ElevenLabs.
 *   **Cache dos turnos:** fora da v1. Entra só se a medição mostrar lentidão no GET de detalhe.
 *   **Dados antigos da Deepgram:** os dados de teste são apagados e o valor `DEEPGRAM` sai do `UsageProvider`.
 *   **`numbers_format`:** não é enviado. Os números saem como a ElevenLabs escrever.
@@ -354,7 +354,7 @@ O plano é dividido em quatro fases. Cada fase termina com `./tests.sh` passando
 28. **`main/usage/UsageProvider.kt`** (Modify): `enum class UsageProvider { ELEVENLABS, OPENROUTER }`.
 29. **`main/usage/UsageService.kt`** (Modify)
     *   Gravar `UsageProvider.ELEVENLABS`.
-    *   KDoc: "Controle interno de consumo; não é base de faturamento (a IA é vendida por assinatura). `cost` fica NULL."
+    *   KDoc: "Controle interno de consumo; não é base de faturamento (a IA é vendida por assinatura)." O `cost` é calculado em `transcriptionCost` com `elevenlabs.cost-per-hour`.
 30. **`main/usage/UsageRecordEntity.kt`** e **`main/usage/api/dto/UsageDtos.kt`** (Modify): trocar os comentários que citam a Deepgram e o "financeiro aplica o preço" pela mesma explicação de controle interno.
 31. **`main/deepgram/`** (Delete): `DeepgramConfig.kt`, `DeepgramProperties.kt`, `DeepgramResponseMapper.kt`, `DeepgramTranscriptionProvider.kt` e `EGM.md`.
 32. **`test/deepgram/`** (Delete): `DeepgramResponseMapperTest.kt` e `DeepgramTranscriptionProviderTest.kt`.

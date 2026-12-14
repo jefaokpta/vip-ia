@@ -35,6 +35,7 @@ elevenlabs:
   base-url: http://localhost:0
   model: scribe_v3
   timeout-seconds: 30
+  cost-per-hour: 0.20
 
 auth:
   jwt:

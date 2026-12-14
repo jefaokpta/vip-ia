@@ -76,6 +76,7 @@ Teste único — o profile de teste usa valores fixos, então `.env` não é nec
 | `AWS_S3_REGION` / `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | Acesso ao S3                     |
 | `AWS_S3_RECORDINGS_BUCKET`        | Bucket das gravações (o mesmo em que o vip-worker faz upload)  |
 | `ELEVENLABS_API_KEY`              | Chave da ElevenLabs                                            |
+| `ELEVENLABS_COST_PER_HOUR`        | USD por hora de áudio para o `cost` (padrão `0.20`)            |
 | `OPENROUTER_API_KEY`              | Chave do OpenRouter (fase 2)                                   |
 | `AUTH_JWT_SECRET`                 | **Mesmo segredo** do manager — valida o JWT (HMAC512)          |
 | `DEPLOY_HOST`                     | Host usado pelo `deploy-production.sh`                         |

@@ -32,7 +32,7 @@ class ElevenLabsTranscriptionProviderTest {
     private val provider = ElevenLabsTranscriptionProvider(
         builder,
         ElevenLabsWords(JsonMapper.builder().build()),
-        ElevenLabsProperties("k", "http://el", "scribe_v3", 30),
+        ElevenLabsProperties("k", "http://el", "scribe_v3", 30, java.math.BigDecimal("0.20")),
         TranscriptionProperties(
             pollInterval = Duration.ofSeconds(10),
             batchSize = 20,

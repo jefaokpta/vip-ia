@@ -7,7 +7,7 @@ import java.time.Instant
 
 /**
  * Consumo de um provedor externo. Controle interno de consumo; não é base de faturamento (a IA é vendida
- * por assinatura). `cost` fica NULL.
+ * por assinatura). `cost` em USD, calculado pela tarifa configurada do provedor.
  */
 @Table("usage_record")
 data class UsageRecordEntity(

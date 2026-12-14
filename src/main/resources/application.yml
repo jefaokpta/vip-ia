@@ -35,6 +35,7 @@ elevenlabs:
   base-url: https://api.elevenlabs.io
   model: scribe_v3
   timeout-seconds: 300
+  cost-per-hour: ${ELEVENLABS_COST_PER_HOUR:0.20}
 
 auth:
   jwt:

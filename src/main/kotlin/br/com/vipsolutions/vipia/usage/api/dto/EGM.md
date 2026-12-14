@@ -8,7 +8,7 @@ DTOs do relatório interno de consumo de provedores externos.
 - `UsageReport(companyId: String, from: Instant, to: Instant, items: List<UsageSummary>)`
 
 ## Invariants
-- `cost` é `null` quando o provedor não informa custo (ElevenLabs); o consumo é medido em `audioSeconds`.
+- `cost` em USD. Em transcrições é calculado pela tarifa configurada (`elevenlabs.cost-per-hour`); pode ser `null` em registros sem tarifa.
 
 ## Side Effects
 - None
