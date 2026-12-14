@@ -8,7 +8,7 @@ DTOs do relatório interno de consumo de provedores externos.
 - `UsageReport(companyId: String, from: Instant, to: Instant, items: List<UsageSummary>)`
 
 ## Invariants
-- `cost` é `null` quando o provedor não informa custo (Deepgram); o financeiro aplica o preço por minuto sobre `audioSeconds`.
+- `cost` é `null` quando o provedor não informa custo (ElevenLabs); o consumo é medido em `audioSeconds`.
 
 ## Side Effects
 - None

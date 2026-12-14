@@ -9,7 +9,7 @@ API REST de consulta e reprocessamento de transcrições, usada pelo frontend. T
   - `GET /transcriptions/{id}` → `TranscriptionDetail`
   - `GET /transcriptions/by-cdr/{uniqueId}` → `List<TranscriptionDetail>` (ordenado por `recordName`)
   - `POST /transcriptions/{id}/retry` → `204 No Content`
-- `TranscriptionApiService`: `search(filter)`, `detail(id, companyId)`, `byCdr(uniqueId, companyId)`, `retry(id, companyId)`.
+- `TranscriptionApiService` (usa `TurnService` para montar os turnos do detalhe): `search(filter)`, `detail(id, companyId)`, `byCdr(uniqueId, companyId)`, `retry(id, companyId)`.
 - `TranscriptionQueryRepository.search(filter: TranscriptionFilter): PageResponse<TranscriptionSummary>`: SQL dinâmico com `NamedParameterJdbcTemplate`.
 - Subdiretório: [`dto`](./dto/EGM.md) - DTOs de filtro e resposta.
 
@@ -21,7 +21,7 @@ API REST de consulta e reprocessamento de transcrições, usada pelo frontend. T
 - Todos os parâmetros entram no SQL como bind parameters nomeados; apenas os nomes de colunas fixos são concatenados no `WHERE`.
 
 ## Side Effects
-- Leitura das tabelas `transcription` e `transcription_utterance`.
+- Leitura da tabela `transcription`, incluindo `raw_response` no detalhe (`GET /{id}` e `by-cdr`), de onde os turnos são montados a cada requisição.
 - `POST /{id}/retry` faz `UPDATE` em `transcription` (devolve a tarefa à fila de processamento).
 
 ## Verification

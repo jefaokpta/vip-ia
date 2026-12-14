@@ -20,8 +20,8 @@ geradas por agentes de IA que o próprio cliente escolhe (ou cria) e aplica às 
    tópico `KAFKA_MANAGER_IA_CDR_TOPIC`.
 2. O `vip-ia` consome esse tópico e cria uma tarefa de transcrição por gravação em `recordNames`.
 3. Baixa a gravação do S3 (`recordings/{companyId}/{recordName}.mp3`, bucket de gravações do vip-worker).
-4. Transcreve com a **Deepgram** (SDK Java) e grava texto + falas por locutor no MySQL próprio.
-5. Registra o consumo (segundos de áudio) para faturamento.
+4. Transcreve com a **ElevenLabs** (Scribe v3, REST) e grava o texto e o JSON bruto no MySQL próprio; as falas por locutor saem do JSON na leitura.
+5. Registra o consumo (segundos de áudio) para controle interno.
 6. Expõe as transcrições ao frontend via API REST própria.
 
 ### Fase 2 — Agentes de IA
@@ -32,21 +32,21 @@ geradas por agentes de IA que o próprio cliente escolhe (ou cria) e aplica às 
 3. Agentes podem rodar **automaticamente** em toda transcrição nova da empresa e/ou **sob demanda** sobre uma
    chamada ou um lote de chamadas já transcritas.
 4. Resultados ficam vinculados à transcrição e são consultáveis/agregáveis pela API.
-5. Tokens e custo de cada execução são registrados para faturamento.
+5. Tokens e custo de cada execução são registrados para controle interno.
 
 ## 3. Decisões tomadas
 
 | Tema | Decisão |
 |------|---------|
 | Stack | Kotlin 2.3.21, **Spring Boot 4.1.x** (Boot 4.1.1), JDK 25 (virtual threads), Spring Data JDBC, MySQL 8 próprio |
-| Transcrição | **Deepgram Java SDK 0.11.1** — `transcribeFile(MediaTranscribeRequestOctetStream)` com `nova-3`, `pt-BR`, `diarize`, `utterances`, `punctuate`, `smart_format` |
+| Transcrição | **ElevenLabs Scribe v3** via `RestClient` (sem SDK) — `POST /v1/speech-to-text` com `scribe_v3`, `pt`, `diarize`, `num_speakers=2` |
 | LLM | **Spring AI 2.x** (`spring-ai-starter-model-openai`) com `base-url` do OpenRouter; modelo definido por agente |
 | Entrada | Tópico **novo publicado pelo manager** (`KAFKA_MANAGER_IA_CDR_TOPIC`); o vip-ia **não** consome `KAFKA_WORKER_CDR_TOPIC` |
 | API | REST própria na porta **8083**, validando o **JWT do manager** (`HMAC512(AUTH_JWT_SECRET)`, issuer `"VIP API"`) |
 | Agentes | Catálogo global + agentes por empresa; agente de empresa é `PRIVATE` por padrão e pode virar `PUBLIC` |
 | Execução | Automática (por assinatura da empresa) **e** sob demanda (chamada única ou lote) |
 | Saída | Definida pelo agente: `TEXT`, `CLASSIFICATION` (labels fixos) ou `JSON` (schema) |
-| Consumo | Registrado em `usage_record` no vip-ia; **não** publicado no Kafka. O relatório financeiro consulta o vip-ia |
+| Consumo | Registrado em `usage_record` no vip-ia como controle interno de consumo; **não** publicado no Kafka. A IA é vendida por assinatura; a tarifação de chamadas é do manager |
 | Processamento | Fila de tarefas no banco + processadores agendados (listener Kafka só persiste) |
 
 **Alternativas registradas, não adotadas agora:** consumir direto o tópico de CDR do worker (descartado: o manager
@@ -63,8 +63,8 @@ vip-worker ──CDR──> vip-pabx-manager ──(empresa tem módulo IA?)─�
 │ IaCdrListener ──> transcription (PENDING) ──commit offset                           │
 │                                                                                     │
 │ TranscriptionProcessor (@Scheduled, virtual threads, concorrência limitada)         │
-│   RecordingStorage (S3) → TranscriptionProvider (Deepgram) → transcription DONE     │
-│   → transcription_utterance → usage_record → agent_run PENDING (agentes automáticos)│
+│   RecordingStorage (S3) → TranscriptionProvider (ElevenLabs) → transcription DONE     │
+│   → raw_response → usage_record → agent_run PENDING (agentes automáticos)│
 │                                                                                     │
 │ AgentRunProcessor (fase 2)                                                          │
 │   prompt do agente + transcrição por locutor → ChatClient (OpenRouter)              │
@@ -79,7 +79,7 @@ vip-worker ──CDR──> vip-pabx-manager ──(empresa tem módulo IA?)─�
 - A gravação **ainda não está no S3** quando a CDR chega: o vip-worker publica a CDR e só depois converte
   `.sln → .mp3` e sobe (`CdrService.sendCdr` → `RecordConversionService`, numa única virtual thread serial).
   Esperar dentro do listener travaria a partição.
-- Falhas da Deepgram/OpenRouter não perdem a mensagem; restart não perde trabalho.
+- Falhas da ElevenLabs/OpenRouter não perdem a mensagem; restart não perde trabalho.
 - Controle explícito de concorrência = controle de custo e de rate limit.
 
 ### Unidades e interfaces
@@ -88,7 +88,7 @@ vip-worker ──CDR──> vip-pabx-manager ──(empresa tem módulo IA?)─�
 |---------|------------------|------------|
 | `IaCdrListener` | Desserializa a mensagem, cria tarefas idempotentes | `TranscriptionRepository` |
 | `RecordingStorage` | `fun download(companyId, file): ByteArray` | AWS SDK S3 |
-| `TranscriptionProvider` | `fun transcribe(audio): TranscriptionResult` (texto, falas, duração, request id) | Deepgram SDK |
+| `TranscriptionProvider` | `fun transcribe(audio): TranscriptionResult` (texto, duração, idioma, id do provedor, JSON bruto) | ElevenLabs (REST) |
 | `TranscriptionProcessor` | Seleciona tarefas `PENDING`/`RETRY` vencidas, orquestra, aplica retry/backoff | as três acima |
 | `AgentExecutor` (fase 2) | Monta prompt, chama o modelo, valida a saída conforme `output_type` | Spring AI `ChatClient` |
 | `AgentRunProcessor` (fase 2) | Seleciona `agent_run` pendentes, orquestra, aplica retry | `AgentExecutor` |
@@ -130,19 +130,19 @@ Tópico `KAFKA_MANAGER_IA_CDR_TOPIC`, JSON:
 - `id`, `company_id`, `cdr_unique_id`, `record_name`
 - `status` (`PENDING`, `PROCESSING`, `RETRY`, `DONE`, `FAILED`), `attempts`, `next_attempt_at`, `last_error`
 - Metadados da CDR: `call_start_time`, `src`, `destination`, `peer`, `disposition`, `userfield`, `call_duration`
-- Resultado: `audio_seconds`, `language`, `model`, `deepgram_request_id`, `transcript` (TEXT)
+- Resultado: `audio_seconds`, `language`, `model`, `provider_transcription_id`, `transcript` (MEDIUMTEXT), `raw_response` (LONGTEXT, JSON bruto do Scribe)
 - `created_at`, `updated_at`
 - **Única:** `(company_id, cdr_unique_id, record_name)`; índices por `(company_id, call_start_time)` e `(status, next_attempt_at)`
 
-**`transcription_utterance`**
-- `id`, `transcription_id`, `speaker`, `start_seconds`, `end_seconds`, `text`, `confidence`
+Não há tabela de falas: os turnos (`speaker`, início, fim, texto) são montados na leitura a partir de `raw_response`
+(novo turno quando o falante muda ou a pausa passa de 1,5 s).
 
 **`usage_record`**
-- `id`, `company_id`, `type` (`TRANSCRIPTION`, `AGENT_RUN`), `reference_id`, `provider` (`DEEPGRAM`, `OPENROUTER`),
+- `id`, `company_id`, `type` (`TRANSCRIPTION`, `AGENT_RUN`), `reference_id`, `provider` (`ELEVENLABS`, `OPENROUTER`),
   `model`, `audio_seconds`, `input_tokens`, `output_tokens`, `cost` (nullable), `created_at`
 - Índice por `(company_id, created_at)`
-- A Deepgram não devolve custo na resposta: em transcrições `cost` fica NULL e o relatório financeiro aplica o
-  preço por minuto sobre `audio_seconds`. No OpenRouter o custo vem na resposta e é gravado.
+- É controle interno de consumo, não base de faturamento (a IA é vendida por assinatura). A ElevenLabs não devolve
+  custo na resposta: em transcrições `cost` fica NULL. No OpenRouter o custo vem na resposta e é gravado.
 
 ### Fase 2
 
@@ -178,7 +178,7 @@ Todas as rotas exigem o JWT do manager e filtram por `companyId` do token.
 | GET | `/transcriptions/{id}` | 1 | Texto, falas e execuções de agentes |
 | GET | `/transcriptions/by-cdr/{uniqueId}` | 1 | Transcrições de uma CDR (detalhe de CDR do frontend) |
 | POST | `/transcriptions/{id}/retry` | 1 | Reprocessa uma transcrição `FAILED` |
-| GET | `/internal/usage?companyId&from&to` | 1 | Consumo para o relatório financeiro (`ROLE_SAAS_FINANCE`+) |
+| GET | `/internal/usage?companyId&from&to` | 1 | Consumo interno por empresa (`ROLE_SAAS_FINANCE`+) |
 | GET/POST/PUT/DELETE | `/agents` | 2 | CRUD; `GET` lista próprios + `PUBLIC` |
 | PUT/DELETE | `/agents/{id}/auto` | 2 | Liga/desliga o agente no automático da empresa |
 | POST | `/agents/{id}/runs` | 2 | Execução sob demanda: lista de `transcriptionIds` ou filtro de período |
@@ -190,8 +190,8 @@ Todas as rotas exigem o JWT do manager e filtram por `companyId` do token.
 | Situação | Ação |
 |----------|------|
 | Gravação ainda não existe no S3 | `RETRY` com backoff exponencial (limite configurável; padrão 6 tentativas com base 1min ≈ 31min) → `FAILED` |
-| Deepgram/OpenRouter 5xx, 429, timeout | `RETRY` com backoff |
-| Deepgram/OpenRouter 4xx de requisição | `FAILED` com `last_error` |
+| ElevenLabs/OpenRouter 5xx, 429, timeout | `RETRY` com backoff |
+| ElevenLabs/OpenRouter 4xx de requisição | `FAILED` com `last_error` |
 | Saída do agente fora dos labels/schema | Conta como falha → `RETRY` → `FAILED` |
 | Mensagem Kafka malformada | Log e descarte; não trava o consumo |
 | Tarefa presa em `PROCESSING` (restart) | Ao subir, volta para `RETRY` |

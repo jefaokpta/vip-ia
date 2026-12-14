@@ -9,7 +9,7 @@ Este arquivo orienta agentes de IA (Claude Code, OpenCode etc.) que trabalham ne
 
 - Comunique-se sempre em **português do Brasil**. Comentários e logs também em pt-BR, no estilo do código existente.
 - Trabalhe sempre na branch **`dev`**. **Nunca** faça commit, implementação ou merge direto em `main`/`master`.
-- Use o **Context7 MCP** antes de escrever código com Spring Boot 4, Spring AI 2, Kotlin, Deepgram Java SDK,
+- Use o **Context7 MCP** antes de escrever código com Spring Boot 4, Spring AI 2, Kotlin, API REST da ElevenLabs (Scribe),
   AWS SDK (S3), Spring Kafka e Docker. O **vip-worker** já está em Spring Boot 4.1 / Kotlin 2.3 e é a referência
   de padrões; o manager e o register ainda estão em Boot 3.5 / Kotlin 1.9 (Jackson 2) — **não copie código deles
   sem adaptar**.
@@ -24,13 +24,13 @@ Este arquivo orienta agentes de IA (Claude Code, OpenCode etc.) que trabalham ne
 | **vip-pabx-manager** | Kotlin/Spring Boot 3.5   | 8080  | API core: CRUDs, tarifação de CDR, autenticação (emite o JWT)      |
 | **vip-register**     | Kotlin/Spring Boot 3.5   | 8081  | Configuração do Asterisk, AMI, anti-invasão                        |
 | **vip-worker**       | Kotlin/Spring Boot 4.1   | 8082  | Chamadas em tempo real via ARI; grava e sobe as gravações no S3    |
-| **vip-ia**           | Kotlin/Spring Boot 4.1   | 8083  | Transcrição de chamadas (Deepgram) e agentes de IA (OpenRouter)    |
+| **vip-ia**           | Kotlin/Spring Boot 4.1   | 8083  | Transcrição de chamadas (ElevenLabs) e agentes de IA (OpenRouter)    |
 | **frontend**         | Angular 19               | 4200  | UI: relatórios, WebPhone (JsSIP), gestão de usuários               |
 
 Resumo do que o serviço faz (detalhes em `MANIFESTO.md`):
 
 - **Fase 1 — Transcrição:** consome as CDRs que o **manager** publica num tópico dedicado (só de empresas que
-  contrataram o módulo de IA), baixa as gravações do S3, transcreve com a **Deepgram** e guarda no MySQL próprio.
+  contrataram o módulo de IA), baixa as gravações do S3, transcreve com a **ElevenLabs** e guarda no MySQL próprio.
 - **Fase 2 — Agentes:** roda agentes (prompts) via **OpenRouter** sobre as transcrições, de forma automática ou
   sob demanda, gerando texto, classificações ou JSON estruturado.
 
@@ -41,8 +41,8 @@ Resumo do que o serviço faz (detalhes em `MANIFESTO.md`):
   `-Xannotation-default-target=param-property` (recomendação da doc do Boot 4).
 - **Spring AI 2.x** (fase 2) — `spring-ai-starter-model-openai` apontado para o OpenRouter via
   `spring.ai.openai.base-url=https://openrouter.ai/api`; o modelo de cada agente é passado por `OpenAiChatOptions`.
-- **Deepgram Java SDK** (`com.deepgram:deepgram-java-sdk:0.11.1`) — `client.listen().v1().media().transcribeFile(request)`.
-  O SDK usa Jackson 2 internamente (convive com o Jackson 3 do Boot); não misture os dois no código do app.
+- **ElevenLabs Scribe v3** via `RestClient` do Spring (sem SDK) — `POST /v1/speech-to-text`, multipart, header
+  `xi-api-key`, com `diarize=true` e `num_speakers=2`.
 - **AWS SDK v2 (S3)** — leitura do bucket de gravações (`recordings/{companyId}/{arquivo}.mp3`).
 - **Spring Kafka**, **Spring Data JDBC** (não JPA), **MySQL 8** em produção, **H2** (modo MySQL) nos testes.
 - **Spring Security** + `com.auth0:java-jwt` para validar o JWT emitido pelo manager.
@@ -75,7 +75,7 @@ Teste único — o profile de teste usa valores fixos, então `.env` não é nec
 | `KAFKA_GROUP_ID`                  | Consumer group do vip-ia                                       |
 | `AWS_S3_REGION` / `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | Acesso ao S3                     |
 | `AWS_S3_RECORDINGS_BUCKET`        | Bucket das gravações (o mesmo em que o vip-worker faz upload)  |
-| `DEEPGRAM_API_KEY`                | Chave da Deepgram                                              |
+| `ELEVENLABS_API_KEY`              | Chave da ElevenLabs                                            |
 | `OPENROUTER_API_KEY`              | Chave do OpenRouter (fase 2)                                   |
 | `AUTH_JWT_SECRET`                 | **Mesmo segredo** do manager — valida o JWT (HMAC512)          |
 | `DEPLOY_HOST`                     | Host usado pelo `deploy-production.sh`                         |
@@ -96,8 +96,8 @@ O listener Kafka **não transcreve**: só persiste a tarefa e confirma o offset.
 manager ──Kafka (KAFKA_MANAGER_IA_CDR_TOPIC)──> IaCdrListener ──> transcription (PENDING), 1 por gravação em recordNames
 TranscriptionProcessor (@Scheduled + virtual threads, concorrência limitada)
     ├─ RecordingStorage (S3)      → baixa o .mp3
-    ├─ TranscriptionProvider       → Deepgram (nova-3, pt-BR, diarize, utterances, punctuate, smart_format)
-    ├─ grava transcript + transcription_utterance → DONE
+    ├─ TranscriptionProvider       → ElevenLabs (scribe_v3, pt, diarize, 2 falantes)
+    ├─ grava transcript + raw_response (JSON do Scribe) → DONE; os turnos saem do JSON na leitura
     ├─ grava usage_record (segundos de áudio)
     └─ (fase 2) cria agent_run PENDING para cada agente automático da empresa
 AgentRunProcessor (fase 2) → ChatClient/OpenRouter → agent_run DONE + usage_record (tokens/custo)
@@ -111,8 +111,8 @@ AgentRunProcessor (fase 2) → ChatClient/OpenRouter → agent_run DONE + usage_
 - No boot, tarefas presas em `PROCESSING` voltam para `RETRY`.
 - **Instância única:** o vip-ia roda com **uma** instância por banco — o `StuckTranscriptionRecovery` devolve
   para `RETRY` tudo que está em `PROCESSING` no boot. Escalar horizontalmente exige rever isso.
-- Integrações externas (Deepgram, S3, ChatModel) ficam **atrás de interfaces próprias** para serem trocadas por
-  fakes nos testes. Nunca chame a Deepgram ou o OpenRouter reais em testes.
+- Integrações externas (ElevenLabs, S3, ChatModel) ficam **atrás de interfaces próprias** para serem trocadas por
+  fakes nos testes. Nunca chame a ElevenLabs ou o OpenRouter reais em testes.
 
 ### Segurança
 
@@ -155,9 +155,9 @@ manager tem o contrato espelhado.
 ## Convenções
 
 - Imutabilidade: `val` e `data class` por padrão; injeção **por construtor** apenas (nunca `@Autowired` em campo).
-- I/O concorrente com virtual threads; limite explícito de concorrência para Deepgram e OpenRouter.
-- Custos externos (segundos de áudio, tokens, custo) **sempre** gravados em `usage_record` — o relatório
-  financeiro do manager lê direto do vip-ia.
+- I/O concorrente com virtual threads; limite explícito de concorrência para ElevenLabs e OpenRouter.
+- Consumo externo (segundos de áudio, tokens) **sempre** gravado em `usage_record`. É controle interno de
+  consumo: a IA é vendida por assinatura, e a tarifação de chamadas é do manager.
 
 ## Definição de Trabalho Feito (Definition of Done)
 

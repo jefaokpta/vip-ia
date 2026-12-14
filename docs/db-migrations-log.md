@@ -9,3 +9,13 @@ Pré-requisito: `CREATE DATABASE vip_ia CHARACTER SET utf8mb4 COLLATE utf8mb4_un
 1. `src/main/resources/db/migration/create_transcription.sql`
 2. `src/main/resources/db/migration/create_transcription_utterance.sql`
 3. `src/main/resources/db/migration/create_usage_record.sql`
+
+## 2026-12-14 — Troca Deepgram → ElevenLabs (exceção: SQL editado; vip-ia fora de produção)
+
+Nesta mudança, e só nela, `create_transcription.sql` foi editado (colunas `provider_transcription_id` e `raw_response LONGTEXT`, no lugar de `deepgram_request_id`) e `create_transcription_utterance.sql` foi apagado, porque o vip-ia ainda não está em produção. Em um banco que já tenha as tabelas antigas (por exemplo, o de dev), rodar na ordem:
+
+1. `DROP TABLE transcription_utterance;`
+2. `DROP TABLE transcription;` e em seguida rodar `src/main/resources/db/migration/create_transcription.sql`
+3. `DELETE FROM usage_record WHERE provider = 'DEEPGRAM';`
+
+A seção de 2026-10-15 fica como histórico: o passo 2 dela (`create_transcription_utterance.sql`) não existe mais e o passo 1 hoje cria a tabela já no formato novo.

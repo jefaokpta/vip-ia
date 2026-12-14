@@ -1,7 +1,7 @@
 # usage/api
 
 ## Overview
-Endpoint interno de relatório de consumo por empresa, consumido pelo relatório financeiro do manager.
+Endpoint interno de relatório de consumo por empresa, de controle interno de consumo (não é base de faturamento).
 
 ## Interface
 - `UsageController` (`@RestController`, `@RequestMapping("/internal/usage")`)
