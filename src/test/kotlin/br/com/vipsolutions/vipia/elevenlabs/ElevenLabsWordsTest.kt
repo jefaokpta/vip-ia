@@ -54,6 +54,23 @@ class ElevenLabsWordsTest {
         assertEquals("Não reconhece áudio?", turns[3].content)
     }
 
+    /** Caso real (mensagem gravada, anonimizado): um único falante vira um único turno. */
+    @Test
+    fun `gravacao real com um falante vira um turno so`() {
+        val response = words.readResponse(Fixtures.elevenLabsJson("response-one-speaker.json"))
+        val turns = TurnBuilder.build(words.parse(Fixtures.elevenLabsJson("response-one-speaker.json")))
+
+        assertEquals(13.22, response.audioDurationSecs)
+        assertEquals(1, turns.size)
+        assertEquals(0, turns[0].speaker)
+        assertEquals(0.0 to 12.52, turns[0].startSeconds to turns[0].endSeconds)
+        assertEquals(
+            "Bem-vindo ao Operadora Saúde. Atenção ao golpe de boleto falso. Antes de efetuar o pagamento " +
+                "da sua mensalidade, verifique sempre se o beneficiário é o Operadora. Fique atento.",
+            turns[0].content,
+        )
+    }
+
     @Test
     fun `parse three-speakers devolve os falantes 0 1 2`() {
         val result = words.parse(Fixtures.elevenLabsJson("response-three-speakers.json"))
