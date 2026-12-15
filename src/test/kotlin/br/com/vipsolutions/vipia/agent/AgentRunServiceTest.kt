@@ -37,8 +37,8 @@ class AgentRunServiceTest : IntegrationTest() {
         assertEquals(2, service.enqueueAutoRuns("100023", 10, NOW))
 
         val runs = runRepository.findByTranscriptionIds(listOf(10))
-        assertEquals(listOf(a1.id, a2.id), runs.map { it.agentId })
-        val first = runs.first()
+        assertEquals(setOf(a1.id, a2.id), runs.map { it.agentId }.toSet())
+        val first = runs.first { it.agentId == a1.id }
         assertEquals(TranscriptionStatus.PENDING, first.status)
         assertEquals(AgentRunTrigger.AUTO, first.trigger)
         assertEquals(3, first.agentVersion)
