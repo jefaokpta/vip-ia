@@ -120,6 +120,51 @@ class TranscriptionControllerTest : IntegrationTest() {
     }
 
     @Test
+    fun `statuses traz o status de cada gravacao das chamadas pedidas, so da empresa do token`() {
+        doneTask("rec-1")
+        repository.save(Fixtures.task(recordName = "rec-2", status = TranscriptionStatus.RETRY))
+        repository.save(Fixtures.task(cdrUniqueId = "outra.1", recordName = "rec-3", status = TranscriptionStatus.FAILED))
+        repository.save(Fixtures.task(cdrUniqueId = "nao.pedida", recordName = "rec-4"))
+        doneTask("x", companyId = "999999")
+
+        mockMvc.perform(
+            post("/transcriptions/statuses")
+                .header("Authorization", TestTokens.bearer(companyId = "100023"))
+                .contentType("application/json")
+                .content("""{"cdrUniqueIds": ["1772633126.1880", "outra.1", "sem.transcricao", " "]}"""),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$", hasSize<Any>(3)))
+            .andExpect(jsonPath("$[0].cdrUniqueId").value("1772633126.1880"))
+            .andExpect(jsonPath("$[0].recordName").value("rec-1"))
+            .andExpect(jsonPath("$[0].status").value("DONE"))
+            .andExpect(jsonPath("$[1].status").value("RETRY"))
+            .andExpect(jsonPath("$[2].cdrUniqueId").value("outra.1"))
+            .andExpect(jsonPath("$[2].status").value("FAILED"))
+            .andExpect(jsonPath("$[*].recordName", not(hasItem("x"))))
+    }
+
+    @Test
+    fun `statuses com lista vazia devolve vazio`() {
+        mockMvc.perform(
+            post("/transcriptions/statuses").header("Authorization", TestTokens.bearer())
+                .contentType("application/json").content("""{"cdrUniqueIds": []}"""),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$", hasSize<Any>(0)))
+    }
+
+    @Test
+    fun `statuses recusa pedidos grandes demais`() {
+        val ids = (1..2001).joinToString(",") { "\"id.$it\"" }
+        mockMvc.perform(
+            post("/transcriptions/statuses").header("Authorization", TestTokens.bearer())
+                .contentType("application/json").content("""{"cdrUniqueIds": [$ids]}"""),
+        )
+            .andExpect(status().isBadRequest)
+    }
+
+    @Test
     fun `retry reabre FAILED e recusa outros estados`() {
         val failed = repository.save(Fixtures.task(recordName = "f", status = TranscriptionStatus.FAILED, attempts = 6)).id!!
         val done = doneTask("d")

@@ -2,6 +2,7 @@ package br.com.vipsolutions.vipia.transcription.api
 
 import br.com.vipsolutions.vipia.common.PageResponse
 import br.com.vipsolutions.vipia.transcription.TranscriptionStatus
+import br.com.vipsolutions.vipia.transcription.api.dto.RecordStatus
 import br.com.vipsolutions.vipia.transcription.api.dto.TranscriptionFilter
 import br.com.vipsolutions.vipia.transcription.api.dto.TranscriptionSummary
 import org.springframework.jdbc.core.RowMapper
@@ -55,5 +56,22 @@ class TranscriptionQueryRepository(private val jdbc: NamedParameterJdbcTemplate)
             rowMapper,
         )
         return PageResponse(content, filter.page, filter.size, total)
+    }
+
+    /** Status de todas as gravações das chamadas pedidas, só da empresa informada. Usa o índice da chave única. */
+    fun statuses(companyId: String, cdrUniqueIds: Collection<String>): List<RecordStatus> {
+        if (cdrUniqueIds.isEmpty()) return emptyList()
+        return jdbc.query(
+            """SELECT cdr_unique_id, record_name, status FROM transcription
+               WHERE company_id = :companyId AND cdr_unique_id IN (:ids)
+               ORDER BY cdr_unique_id, record_name""",
+            MapSqlParameterSource("companyId", companyId).addValue("ids", cdrUniqueIds),
+        ) { rs, _ ->
+            RecordStatus(
+                cdrUniqueId = rs.getString("cdr_unique_id"),
+                recordName = rs.getString("record_name"),
+                status = TranscriptionStatus.valueOf(rs.getString("status")),
+            )
+        }
     }
 }

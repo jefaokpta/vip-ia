@@ -70,3 +70,15 @@ data class TranscriptionDetail(
     val model: String?,
     val utterances: List<UtteranceResponse>,
 )
+
+/** Pedido de status em lote: os uniqueIds das chamadas mostradas numa tabela do front. */
+data class TranscriptionStatusRequest(
+    val cdrUniqueIds: List<String> = emptyList(),
+)
+
+/** Status de uma gravação, sem texto nem turnos: leve o bastante para pintar uma tabela inteira. */
+data class RecordStatus(
+    val cdrUniqueId: String,
+    val recordName: String,
+    val status: TranscriptionStatus,
+)

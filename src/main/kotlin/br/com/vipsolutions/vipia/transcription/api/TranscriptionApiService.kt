@@ -4,6 +4,7 @@ import br.com.vipsolutions.vipia.common.PageResponse
 import br.com.vipsolutions.vipia.transcription.TranscriptionEntity
 import br.com.vipsolutions.vipia.transcription.TranscriptionRepository
 import br.com.vipsolutions.vipia.transcription.TranscriptionStatus
+import br.com.vipsolutions.vipia.transcription.api.dto.RecordStatus
 import br.com.vipsolutions.vipia.transcription.api.dto.TranscriptionDetail
 import br.com.vipsolutions.vipia.transcription.api.dto.TranscriptionFilter
 import br.com.vipsolutions.vipia.transcription.api.dto.TranscriptionSummary
@@ -31,6 +32,15 @@ class TranscriptionApiService(
     fun byCdr(uniqueId: String, companyId: String): List<TranscriptionDetail> =
         repository.findByCompanyIdAndCdrUniqueIdOrderByRecordName(companyId, uniqueId).map(::toDetail)
 
+    /** Ids vazios ou repetidos são descartados; mais de [MAX_STATUS_IDS] chamadas por pedido é 400. */
+    fun statuses(cdrUniqueIds: List<String>, companyId: String): List<RecordStatus> {
+        val ids = cdrUniqueIds.map(String::trim).filter(String::isNotEmpty).toSet()
+        if (ids.size > MAX_STATUS_IDS) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "No maximo $MAX_STATUS_IDS chamadas por pedido (recebido: ${ids.size})")
+        }
+        return queryRepository.statuses(companyId, ids)
+    }
+
     fun retry(id: Long, companyId: String) {
         val task = repository.findByIdAndCompanyId(id, companyId) ?: throw notFound()
         if (task.status != TranscriptionStatus.FAILED) {
@@ -48,4 +58,8 @@ class TranscriptionApiService(
     )
 
     private fun notFound() = ResponseStatusException(HttpStatus.NOT_FOUND, "Transcricao nao encontrada")
+
+    companion object {
+        const val MAX_STATUS_IDS = 2000
+    }
 }
