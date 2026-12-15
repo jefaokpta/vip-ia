@@ -184,6 +184,39 @@ class AgentRunProcessorTest : IntegrationTest() {
     }
 
     @Test
+    fun `agente de outra empresa que virou PRIVATE vira FAILED sem chamar executor`() {
+        val outro = agentRepository.save(
+            AgentEntity(
+                ownerCompanyId = "999", name = "Resumo", prompt = "Resuma", outputType = OutputType.TEXT,
+                visibility = AgentVisibility.PRIVATE, active = true, createdAt = NOW, updatedAt = NOW,
+            )
+        )
+        autoRepository.link("100023", outro.id!!, NOW)
+        val run = run(outro, transcription(), trigger = AgentRunTrigger.AUTO)
+
+        processor.processDueTasks()
+
+        val failed = runRepository.findById(run.id!!).get()
+        assertEquals(TranscriptionStatus.FAILED, failed.status)
+        assertEquals("Agente inativo ou desvinculado", failed.lastError)
+        verify(exactly = 0) { executor.execute(any(), any(), any()) }
+    }
+
+    @Test
+    fun `conclusao de run devolvido a fila durante a execucao nao duplica usage_record`() {
+        val agent = agent()
+        val run = run(agent, transcription())
+        val id = run.id!!
+        runRepository.claim(id, NOW)
+        runRepository.resetStale(NOW.plusSeconds(1), NOW) // volta para RETRY enquanto "executava"
+
+        completionService.complete(run, "Resuma a ligacao", okResult)
+
+        assertEquals(TranscriptionStatus.RETRY, runRepository.findById(id).get().status)
+        assertEquals(0, usageRepository.findByReferenceIdAndUsageType(id, UsageType.AGENT_RUN).size)
+    }
+
+    @Test
     fun `run AUTO sem vinculo company_agent_auto vira FAILED sem chamar executor`() {
         val run = run(agent(), transcription(), trigger = AgentRunTrigger.AUTO)
 

@@ -61,8 +61,8 @@ class AgentRunProcessor(
         val id = requireNotNull(run.id) { "Execucao sem id" }
         if (runRepository.claim(id, clock.instant()) == 0) return
         try {
-            val agent = agentRepository.findById(run.agentId).orElse(null)
-            if (agent == null || !agent.active ||
+            val agent = agentRepository.findByIdVisibleTo(run.agentId, run.companyId)
+            if (agent == null ||
                 (run.trigger == AgentRunTrigger.AUTO && !autoRepository.exists(run.companyId, run.agentId))
             ) {
                 registerFailure(run, "Agente inativo ou desvinculado", retryable = false)

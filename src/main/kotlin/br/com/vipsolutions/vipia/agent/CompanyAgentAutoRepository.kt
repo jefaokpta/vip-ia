@@ -25,11 +25,12 @@ interface CompanyAgentAutoRepository : Repository<CompanyAgentAutoEntity, String
     @Query("SELECT COUNT(*) > 0 FROM company_agent_auto WHERE company_id = :companyId AND agent_id = :agentId")
     fun exists(@Param("companyId") companyId: String, @Param("agentId") agentId: Long): Boolean
 
-    /** Ids dos agentes ativos no automático da empresa. */
+    /** Ids dos agentes ativos no automático da empresa e ainda visíveis a ela (mesma regra de findVisibleTo). */
     @Query(
         """SELECT c.agent_id FROM company_agent_auto c
            JOIN agent a ON a.id = c.agent_id
            WHERE c.company_id = :companyId AND a.active = TRUE
+             AND (a.owner_company_id IS NULL OR a.owner_company_id = :companyId OR a.visibility = 'PUBLIC')
            ORDER BY c.agent_id"""
     )
     fun activeAgentIdsFor(@Param("companyId") companyId: String): List<Long>

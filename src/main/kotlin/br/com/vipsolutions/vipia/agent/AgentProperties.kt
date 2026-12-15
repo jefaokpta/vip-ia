@@ -17,6 +17,6 @@ data class AgentProperties(
     val retryBaseDelay: Duration = Duration.ofMinutes(1),
     /** Execução em PROCESSING sem atualização há mais que isso é considerada presa e volta para RETRY. */
     val stuckTimeout: Duration = Duration.ofMinutes(5),
-    /** Timeout HTTP do OpenRouter; lido pelo `spring.ai.openai.timeout` do application.yml (placeholder). */
+    /** Timeout HTTP do OpenRouter; aplicado via `spring.ai.openai.timeout` (propriedade real do Spring AI 2.1.0) no application.yml, por placeholder. Por modelo; o stuck-timeout deve superar llmTimeout x modelos (max 3). */
     val llmTimeout: Duration = Duration.ofSeconds(60),
 )

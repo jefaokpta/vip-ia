@@ -54,6 +54,19 @@ class AgentRunServiceTest : IntegrationTest() {
     }
 
     @Test
+    fun `agente de outra empresa que virou PRIVATE nao gera run`() {
+        val outro = agentRepository.save(
+            AgentEntity(
+                ownerCompanyId = "999", name = "Resumo", prompt = "Resuma", outputType = OutputType.TEXT,
+                visibility = AgentVisibility.PRIVATE, active = true, createdAt = NOW, updatedAt = NOW,
+            )
+        )
+        autoRepository.link("100023", outro.id!!, NOW)
+
+        assertEquals(0, service.enqueueAutoRuns("100023", 10, NOW))
+    }
+
+    @Test
     fun `agente inativo nao gera run`() {
         val inativo = agent(active = false)
         autoRepository.link("100023", inativo.id!!, NOW)

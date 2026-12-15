@@ -26,7 +26,7 @@ interface AgentRunRepository : CrudRepository<AgentRunEntity, Long> {
     @Query(
         """UPDATE agent_run
            SET status = 'RETRY', attempts = :attempts, next_attempt_at = :nextAttemptAt, last_error = :error, updated_at = :now
-           WHERE id = :id"""
+           WHERE id = :id AND status = 'PROCESSING'"""
     )
     fun markRetry(
         @Param("id") id: Long,
@@ -37,7 +37,7 @@ interface AgentRunRepository : CrudRepository<AgentRunEntity, Long> {
     ): Int
 
     @Modifying
-    @Query("UPDATE agent_run SET status = 'FAILED', attempts = :attempts, last_error = :error, updated_at = :now WHERE id = :id")
+    @Query("UPDATE agent_run SET status = 'FAILED', attempts = :attempts, last_error = :error, updated_at = :now WHERE id = :id AND status = 'PROCESSING'")
     fun markFailed(
         @Param("id") id: Long,
         @Param("attempts") attempts: Int,
@@ -45,12 +45,13 @@ interface AgentRunRepository : CrudRepository<AgentRunEntity, Long> {
         @Param("now") now: Instant,
     ): Int
 
+    /** Só conclui quem ainda está em PROCESSING (retorna 0 se a execução foi devolvida à fila enquanto rodava). */
     @Modifying
     @Query(
         """UPDATE agent_run
            SET status = 'DONE', result_text = :resultText, model_used = :modelUsed, prompt_snapshot = :promptSnapshot,
                input_tokens = :inputTokens, output_tokens = :outputTokens, cost = :cost, last_error = NULL, updated_at = :now
-           WHERE id = :id"""
+           WHERE id = :id AND status = 'PROCESSING'"""
     )
     fun markDone(
         @Param("id") id: Long,

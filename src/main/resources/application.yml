@@ -63,7 +63,7 @@ vip-ia:
     max-concurrency: 4
     max-attempts: 6
     retry-base-delay: PT1M
-    # maior que llm-timeout x modelos tentados em sequência
+    # maior que llm-timeout x modelos tentados em sequência (max 3 x 60s = 3min)
     stuck-timeout: PT5M
     llm-timeout: PT60S
   kafka:

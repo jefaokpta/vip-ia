@@ -76,8 +76,9 @@ class AgentRunRepositoryTest : IntegrationTest() {
     @Test
     fun `markDone grava texto, modelo, snapshot, tokens e custo`() {
         val id = runRepository.save(run()).id!!
+        runRepository.claim(id, NOW)
 
-        runRepository.markDone(id, "resumo", "modelo/x", "prompt usado", 100, 50, BigDecimal("0.001234"), NOW)
+        assertEquals(1, runRepository.markDone(id, "resumo", "modelo/x", "prompt usado", 100, 50, BigDecimal("0.001234"), NOW))
 
         val loaded = runRepository.findByTranscriptionIds(listOf(10)).single()
         assertEquals(TranscriptionStatus.DONE, loaded.status)
@@ -99,14 +100,36 @@ class AgentRunRepositoryTest : IntegrationTest() {
         assertEquals(TranscriptionStatus.RETRY, loaded.status)
         assertEquals(1, loaded.attempts)
 
+        runRepository.claim(id, NOW)
         runRepository.markRetry(id, 2, NOW.plusSeconds(60), "erro", NOW)
         loaded = runRepository.findByTranscriptionIds(listOf(10)).single()
         assertEquals(2, loaded.attempts)
         assertEquals("erro", loaded.lastError)
 
+        runRepository.claim(id, NOW)
         runRepository.markFailed(id, 3, "fim", NOW)
         loaded = runRepository.findByTranscriptionIds(listOf(10)).single()
         assertEquals(TranscriptionStatus.FAILED, loaded.status)
+    }
+
+    @Test
+    fun `markDone, markRetry e markFailed nao atualizam run fora de PROCESSING`() {
+        val id = runRepository.save(run()).id!!
+
+        assertEquals(0, runRepository.markDone(id, "r", "m", "p", 1, 1, null, NOW))
+        assertEquals(0, runRepository.markRetry(id, 1, NOW, "e", NOW))
+        assertEquals(0, runRepository.markFailed(id, 1, "e", NOW))
+        assertEquals(TranscriptionStatus.PENDING, runRepository.findById(id).get().status)
+    }
+
+    @Test
+    fun `activeAgentIdsFor ignora agente de outra empresa que virou PRIVATE`() {
+        val publico = agent(owner = "999", visibility = AgentVisibility.PUBLIC)
+        val privado = agent(owner = "999", visibility = AgentVisibility.PRIVATE)
+        autoRepository.link("100023", publico.id!!, NOW)
+        autoRepository.link("100023", privado.id!!, NOW)
+
+        assertEquals(listOf(publico.id), autoRepository.activeAgentIdsFor("100023"))
     }
 
     @Test
