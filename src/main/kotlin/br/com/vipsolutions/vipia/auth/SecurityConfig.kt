@@ -44,6 +44,7 @@ class SecurityConfig(private val filterToken: FilterToken) {
         }
         return UrlBasedCorsConfigurationSource().apply {
             registerCorsConfiguration("/transcriptions/**", config)
+            registerCorsConfiguration("/agents/**", config)
         }
     }
 }
