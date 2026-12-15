@@ -1,0 +1,24 @@
+package br.com.vipsolutions.vipia.agent
+
+import org.springframework.data.jdbc.repository.query.Query
+import org.springframework.data.repository.CrudRepository
+import org.springframework.data.repository.query.Param
+
+interface AgentRepository : CrudRepository<AgentEntity, Long> {
+
+    /** Agentes ativos da plataforma (dono nulo), da própria empresa ou públicos. */
+    @Query(
+        """SELECT * FROM agent
+           WHERE active = TRUE
+             AND (owner_company_id IS NULL OR owner_company_id = :companyId OR visibility = 'PUBLIC')
+           ORDER BY name, id"""
+    )
+    fun findVisibleTo(@Param("companyId") companyId: String): List<AgentEntity>
+
+    @Query(
+        """SELECT * FROM agent
+           WHERE id = :id AND active = TRUE
+             AND (owner_company_id IS NULL OR owner_company_id = :companyId OR visibility = 'PUBLIC')"""
+    )
+    fun findByIdVisibleTo(@Param("id") id: Long, @Param("companyId") companyId: String): AgentEntity?
+}

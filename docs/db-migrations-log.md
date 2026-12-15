@@ -19,3 +19,14 @@ Nesta mudança, e só nela, `create_transcription.sql` foi editado (colunas `pro
 3. `DELETE FROM usage_record WHERE provider = 'DEEPGRAM';`
 
 A seção de 2026-10-15 fica como histórico: o passo 2 dela (`create_transcription_utterance.sql`) não existe mais e o passo 1 hoje cria a tabela já no formato novo.
+
+## 2026-12-15 — Fase 2 (agentes e resumo via OpenRouter)
+
+Rodar na ordem:
+
+1. `src/main/resources/db/migration/create_agent.sql` (cria `agent`, `llm_model`, `company_agent_auto` e `agent_run`)
+2. `src/main/resources/db/migration/seed_agent_resumo.sql` (agente "Resumo da chamada" da plataforma e 2 modelos)
+
+**Antes de rodar o seed:** os ids de modelo `<ID_MUSE_EMBER_1_1>` (prioridade 1) e `<ID_GLM_5_3>` (prioridade 2) são
+**placeholders**. Substituir pelos ids exatos do OpenRouter, confirmados pelo responsável. O 3º modelo entra depois, pela API.
+O vínculo `company_agent_auto` de cada empresa é inserido à parte (por empresa).

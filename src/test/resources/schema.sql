@@ -42,3 +42,66 @@ CREATE TABLE IF NOT EXISTS usage_record
     cost          DECIMAL(15, 6),
     created_at    TIMESTAMP(3)   NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS agent
+(
+    id               BIGINT AUTO_INCREMENT PRIMARY KEY,
+    owner_company_id VARCHAR(255),
+    name             VARCHAR(255)  NOT NULL,
+    description      VARCHAR(1000),
+    prompt           TEXT          NOT NULL,
+    output_type      VARCHAR(20)   NOT NULL,
+    output_labels    TEXT,
+    output_schema    TEXT,
+    visibility       VARCHAR(20)   NOT NULL,
+    version          INT           NOT NULL DEFAULT 1,
+    active           BOOLEAN       NOT NULL DEFAULT TRUE,
+    created_at       TIMESTAMP(3)  NOT NULL,
+    updated_at       TIMESTAMP(3)  NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS llm_model
+(
+    id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+    model      VARCHAR(100) NOT NULL,
+    priority   INT          NOT NULL,
+    active     BOOLEAN      NOT NULL DEFAULT TRUE,
+    updated_at TIMESTAMP(3) NOT NULL,
+    CONSTRAINT uk_llm_model_priority UNIQUE (priority),
+    CONSTRAINT uk_llm_model_model UNIQUE (model)
+);
+
+CREATE TABLE IF NOT EXISTS company_agent_auto
+(
+    company_id VARCHAR(255) NOT NULL,
+    agent_id   BIGINT       NOT NULL,
+    created_at TIMESTAMP(3) NOT NULL,
+    PRIMARY KEY (company_id, agent_id)
+);
+
+CREATE TABLE IF NOT EXISTS agent_run
+(
+    id               BIGINT AUTO_INCREMENT PRIMARY KEY,
+    company_id       VARCHAR(255)   NOT NULL,
+    agent_id         BIGINT         NOT NULL,
+    agent_version    INT            NOT NULL,
+    transcription_id BIGINT         NOT NULL,
+    `trigger`        VARCHAR(20)    NOT NULL,
+    status           VARCHAR(20)    NOT NULL,
+    attempts         INT            NOT NULL DEFAULT 0,
+    next_attempt_at  TIMESTAMP(3)   NOT NULL,
+    last_error       VARCHAR(1000),
+    result_text      TEXT,
+    result_json      TEXT,
+    result_labels    TEXT,
+    model_used       VARCHAR(100),
+    prompt_snapshot  TEXT,
+    input_tokens     INT,
+    output_tokens    INT,
+    cost             DECIMAL(15, 6),
+    created_at       TIMESTAMP(3)   NOT NULL,
+    updated_at       TIMESTAMP(3)   NOT NULL,
+    CONSTRAINT uk_agent_run_transcription_agent_version UNIQUE (transcription_id, agent_id, agent_version)
+);
+CREATE INDEX IF NOT EXISTS idx_agent_run_due ON agent_run (status, next_attempt_at);
+CREATE INDEX IF NOT EXISTS idx_agent_run_transcription ON agent_run (transcription_id);
