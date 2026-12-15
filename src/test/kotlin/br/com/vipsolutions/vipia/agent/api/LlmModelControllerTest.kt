@@ -50,6 +50,34 @@ class LlmModelControllerTest : IntegrationTest() {
     }
 
     @Test
+    fun `sem token retorna 401`() {
+        mockMvc.perform(get("/internal/llm-models")).andExpect(status().isUnauthorized)
+        mockMvc.perform(put("/internal/llm-models").contentType(MediaType.APPLICATION_JSON).content("""[{"model":"a/b"}]"""))
+            .andExpect(status().isUnauthorized)
+    }
+
+    @Test
+    fun `token invalido retorna 401`() {
+        mockMvc.perform(get("/internal/llm-models").header("Authorization", "Bearer token-invalido"))
+            .andExpect(status().isUnauthorized)
+    }
+
+    @Test
+    fun `SAAS_ADMIN tambem pode gerenciar os modelos`() {
+        val auth = TestTokens.bearer(roles = listOf("ROLE_SAAS_ADMIN"))
+        putModels("""[{"model":"a/1"}]""", auth).andExpect(status().isOk)
+        mockMvc.perform(get("/internal/llm-models").header("Authorization", auth))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].model").value("a/1"))
+    }
+
+    @Test
+    fun `nome de modelo maior que 100 caracteres retorna 400`() {
+        putModels("""[{"model":"${"a".repeat(101)}"}]""").andExpect(status().isBadRequest)
+        putModels("""[{"model":"${"a".repeat(100)}"}]""").andExpect(status().isOk)
+    }
+
+    @Test
     fun `lista com 4 modelos retorna 400`() {
         putModels("""[{"model":"a/1"},{"model":"a/2"},{"model":"a/3"},{"model":"a/4"}]""").andExpect(status().isBadRequest)
     }

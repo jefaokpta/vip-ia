@@ -34,6 +34,7 @@ class LlmModelController(
     fun replace(@RequestBody request: List<LlmModelRequest>): List<LlmModelResponse> {
         val models = request.map { it.model.trim() }
         if (models.size !in 1..MAX_MODELS) badRequest("Informe de 1 a $MAX_MODELS modelos (recebido: ${models.size})")
+        if (models.any { it.length > MAX_MODEL_LENGTH }) badRequest("Nome de modelo excede $MAX_MODEL_LENGTH caracteres")
         if (models.any { it.isBlank() }) badRequest("Nome de modelo nao pode ser vazio")
         if (models.toSet().size != models.size) badRequest("Modelos duplicados na lista")
 
@@ -50,5 +51,6 @@ class LlmModelController(
 
     private companion object {
         const val MAX_MODELS = 3
+        const val MAX_MODEL_LENGTH = 100
     }
 }
