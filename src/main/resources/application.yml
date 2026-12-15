@@ -67,3 +67,12 @@ management:
   endpoint:
     health:
       show-details: never
+
+## LOGGING SQL
+logging:
+  level:
+    org:
+      springframework:
+        #        security: trace
+        jdbc:
+          core: ${LOGGING_SQL:ERROR}
