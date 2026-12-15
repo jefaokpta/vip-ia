@@ -37,9 +37,9 @@ class TranscriptionControllerTest : IntegrationTest() {
         AgentEntity(name = name, prompt = "p", outputType = OutputType.TEXT, visibility = AgentVisibility.PRIVATE, createdAt = Fixtures.NOW, updatedAt = Fixtures.NOW)
     ).id!!
 
-    private fun agentRun(transcriptionId: Long, agentId: Long, companyId: String = "100023", text: String? = "resumo") = runRepository.save(
+    private fun agentRun(transcriptionId: Long, agentId: Long, companyId: String = "100023", text: String? = "resumo", version: Int = 2) = runRepository.save(
         AgentRunEntity(
-            companyId = companyId, agentId = agentId, agentVersion = 2, transcriptionId = transcriptionId,
+            companyId = companyId, agentId = agentId, agentVersion = version, transcriptionId = transcriptionId,
             trigger = AgentRunTrigger.AUTO, status = TranscriptionStatus.DONE, nextAttemptAt = Fixtures.NOW,
             resultText = text, modelUsed = "modelo/secreto", cost = BigDecimal("0.5"), createdAt = Fixtures.NOW, updatedAt = Fixtures.NOW,
         )
@@ -253,7 +253,7 @@ class TranscriptionControllerTest : IntegrationTest() {
         val id = doneTask("a")
         val ag = agent("Resumo")
         agentRun(id, ag, text = "meu")
-        agentRun(id, ag, companyId = "999999", text = "alheio")
+        agentRun(id, ag, companyId = "999999", text = "alheio", version = 3)
 
         mockMvc.perform(get("/transcriptions/$id").header("Authorization", TestTokens.bearer(companyId = "100023")))
             .andExpect(jsonPath("$.agentRuns", hasSize<Any>(1)))
