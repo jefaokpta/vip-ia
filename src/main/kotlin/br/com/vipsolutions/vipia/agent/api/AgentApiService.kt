@@ -99,7 +99,7 @@ class AgentApiService(
 
     @Transactional
     fun disableAuto(user: UserPrincipal, id: Long) {
-        visibleOrNotFound(user, id)
+        // Sem checar visibilidade: o agente pode ter virado PRIVATE/inativo e a empresa ainda precisa desligar o vínculo.
         autoRepository.unlink(user.companyId, id)
     }
 

@@ -162,6 +162,17 @@ class AgentControllerTest : IntegrationTest() {
     }
 
     @Test
+    fun `empresa desliga auto de agente que virou PRIVATE ou inativo`() {
+        val pub = agent(owner = "A", visibility = AgentVisibility.PUBLIC)
+        mockMvc.perform(put("/agents/${pub.id}/auto").header("Authorization", admin("B"))).andExpect(status().isNoContent)
+        repository.save(pub.copy(visibility = AgentVisibility.PRIVATE, active = false))
+        mockMvc.perform(put("/agents/${pub.id}/auto").header("Authorization", admin("B"))).andExpect(status().isNotFound)
+        mockMvc.perform(delete("/agents/${pub.id}/auto").header("Authorization", admin("B"))).andExpect(status().isNoContent)
+        assertFalse(autoRepository.exists("B", pub.id!!))
+        mockMvc.perform(delete("/agents/${pub.id}/auto").header("Authorization", admin("B"))).andExpect(status().isNoContent)
+    }
+
+    @Test
     fun `COMPANY_USER recebe 403 no POST, PUT, DELETE e auto`() {
         val saved = agent()
         postAgent(body(), user()).andExpect(status().isForbidden)
