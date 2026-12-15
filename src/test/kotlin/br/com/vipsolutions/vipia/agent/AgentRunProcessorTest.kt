@@ -108,7 +108,7 @@ class AgentRunProcessorTest : IntegrationTest() {
         assertEquals(30, done.outputTokens)
         assertEquals(BigDecimal("0.000450"), done.cost)
         assertEquals(
-            "Falante 0: Olá, bom dia.\nFalante 1: Bom dia.\nFalante 1: Pode falar.",
+            "Pessoa A: Olá, bom dia.\nPessoa B: Bom dia.\nPessoa B: Pode falar.",
             transcriptSlot.captured,
         )
         val usage = usageRepository.findByReferenceIdAndUsageType(run.id!!, UsageType.AGENT_RUN).single()
@@ -215,7 +215,7 @@ class AgentRunProcessorTest : IntegrationTest() {
 
         val failed = runRepository.findById(run.id!!).get()
         assertEquals(TranscriptionStatus.FAILED, failed.status)
-        assertTrue(failed.lastError!!.contains("JSON"))
+        assertEquals("output_type nao suportado: JSON", failed.lastError)
         verify(exactly = 0) { executor.execute(any(), any(), any()) }
     }
 

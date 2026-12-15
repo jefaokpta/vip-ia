@@ -69,7 +69,7 @@ class AgentRunProcessor(
                 return
             }
             if (agent.outputType != OutputType.TEXT) {
-                registerFailure(run, "Tipo de saida ${agent.outputType} nao suportado", retryable = false)
+                registerFailure(run, "output_type nao suportado: ${agent.outputType}", retryable = false)
                 return
             }
             val turns = turnService.turnsOf(run.transcriptionId)
@@ -77,7 +77,7 @@ class AgentRunProcessor(
                 registerFailure(run, "Transcricao sem falas", retryable = false)
                 return
             }
-            val transcript = turns.joinToString("\n") { "Falante ${it.speaker}: ${it.content}" }
+            val transcript = turns.joinToString("\n") { "${speakerLabel(it.speaker)}: ${it.content}" }
             val models = modelRepository.findActiveOrdered().map { it.model }
             val result = executor.execute(agent.prompt, transcript, models)
             completionService.complete(run, agent.prompt, result)
@@ -104,4 +104,8 @@ class AgentRunProcessor(
             logger.info("agent_run $id >> reagendado para $next: $message")
         }
     }
+
+    /** Mesmo rótulo do frontend (`speakerLabel`): 0..25 -> "Pessoa A".."Pessoa Z"; depois "Pessoa N". */
+    private fun speakerLabel(speaker: Int): String =
+        if (speaker in 0..25) "Pessoa ${'A' + speaker}" else "Pessoa ${speaker + 1}"
 }
