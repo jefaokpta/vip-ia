@@ -1,5 +1,12 @@
 package br.com.vipsolutions.vipia.transcription.api
 
+import br.com.vipsolutions.vipia.agent.AgentEntity
+import br.com.vipsolutions.vipia.agent.AgentRepository
+import br.com.vipsolutions.vipia.agent.AgentRunEntity
+import br.com.vipsolutions.vipia.agent.AgentRunRepository
+import br.com.vipsolutions.vipia.agent.AgentRunTrigger
+import br.com.vipsolutions.vipia.agent.AgentVisibility
+import br.com.vipsolutions.vipia.agent.OutputType
 import br.com.vipsolutions.vipia.support.Fixtures
 import br.com.vipsolutions.vipia.support.Fixtures.elevenLabsJson
 import br.com.vipsolutions.vipia.support.IntegrationTest
@@ -7,6 +14,7 @@ import br.com.vipsolutions.vipia.support.TestTokens
 import br.com.vipsolutions.vipia.transcription.TranscriptionRepository
 import br.com.vipsolutions.vipia.transcription.TranscriptionStatus
 import org.hamcrest.Matchers.hasItem
+import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.hasSize
 import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -16,11 +24,26 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import java.math.BigDecimal
 import java.time.Instant
 
 class TranscriptionControllerTest : IntegrationTest() {
 
     @Autowired lateinit var repository: TranscriptionRepository
+    @Autowired lateinit var agentRepository: AgentRepository
+    @Autowired lateinit var runRepository: AgentRunRepository
+
+    private fun agent(name: String) = agentRepository.save(
+        AgentEntity(name = name, prompt = "p", outputType = OutputType.TEXT, visibility = AgentVisibility.PRIVATE, createdAt = Fixtures.NOW, updatedAt = Fixtures.NOW)
+    ).id!!
+
+    private fun agentRun(transcriptionId: Long, agentId: Long, companyId: String = "100023", text: String? = "resumo") = runRepository.save(
+        AgentRunEntity(
+            companyId = companyId, agentId = agentId, agentVersion = 2, transcriptionId = transcriptionId,
+            trigger = AgentRunTrigger.AUTO, status = TranscriptionStatus.DONE, nextAttemptAt = Fixtures.NOW,
+            resultText = text, modelUsed = "modelo/secreto", cost = BigDecimal("0.5"), createdAt = Fixtures.NOW, updatedAt = Fixtures.NOW,
+        )
+    ).id!!
 
     private fun doneTask(recordName: String, companyId: String = "100023", start: Instant = Instant.parse("2026-10-14T15:30:00Z"), peer: String = "12"): Long {
         val id = repository.save(Fixtures.task(companyId = companyId, recordName = recordName, callStartTime = start, peer = peer)).id!!
@@ -175,6 +198,66 @@ class TranscriptionControllerTest : IntegrationTest() {
 
         mockMvc.perform(post("/transcriptions/$done/retry").header("Authorization", TestTokens.bearer()))
             .andExpect(status().isConflict)
+    }
+
+
+    @Test
+    fun `detail inclui agentRuns com nome do agente e texto`() {
+        val id = doneTask("a")
+        val zeta = agent("Zeta")
+        val alfa = agent("Alfa")
+        agentRun(id, zeta, text = "z")
+        val runAlfa = agentRun(id, alfa, text = "a")
+
+        mockMvc.perform(get("/transcriptions/$id").header("Authorization", TestTokens.bearer()))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.agentRuns", hasSize<Any>(2)))
+            .andExpect(jsonPath("$.agentRuns[0].id").value(runAlfa))
+            .andExpect(jsonPath("$.agentRuns[0].agentId").value(alfa))
+            .andExpect(jsonPath("$.agentRuns[0].agentName").value("Alfa"))
+            .andExpect(jsonPath("$.agentRuns[0].agentVersion").value(2))
+            .andExpect(jsonPath("$.agentRuns[0].status").value("DONE"))
+            .andExpect(jsonPath("$.agentRuns[0].resultText").value("a"))
+            .andExpect(jsonPath("$.agentRuns[1].agentName").value("Zeta"))
+    }
+
+    @Test
+    fun `by-cdr inclui agentRuns de cada gravacao`() {
+        val r1 = doneTask("rec-1")
+        val r2 = doneTask("rec-2")
+        val ag = agent("Resumo")
+        agentRun(r1, ag, text = "um")
+        agentRun(r2, ag, text = "dois")
+
+        mockMvc.perform(get("/transcriptions/by-cdr/1772633126.1880").header("Authorization", TestTokens.bearer()))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].agentRuns", hasSize<Any>(1)))
+            .andExpect(jsonPath("$[0].agentRuns[0].resultText").value("um"))
+            .andExpect(jsonPath("$[1].agentRuns", hasSize<Any>(1)))
+            .andExpect(jsonPath("$[1].agentRuns[0].resultText").value("dois"))
+    }
+
+    @Test
+    fun `agentRuns nao expoe modelUsed nem cost`() {
+        val id = doneTask("a")
+        agentRun(id, agent("Resumo"))
+
+        mockMvc.perform(get("/transcriptions/$id").header("Authorization", TestTokens.bearer()))
+            .andExpect(jsonPath("$.agentRuns[0].modelUsed").doesNotExist())
+            .andExpect(jsonPath("$.agentRuns[0].cost").doesNotExist())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(not(containsString("modelo/secreto"))))
+    }
+
+    @Test
+    fun `run de outra empresa na mesma transcricao nao aparece`() {
+        val id = doneTask("a")
+        val ag = agent("Resumo")
+        agentRun(id, ag, text = "meu")
+        agentRun(id, ag, companyId = "999999", text = "alheio")
+
+        mockMvc.perform(get("/transcriptions/$id").header("Authorization", TestTokens.bearer(companyId = "100023")))
+            .andExpect(jsonPath("$.agentRuns", hasSize<Any>(1)))
+            .andExpect(jsonPath("$.agentRuns[0].resultText").value("meu"))
     }
 
     @Test

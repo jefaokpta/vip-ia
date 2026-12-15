@@ -1,5 +1,6 @@
 package br.com.vipsolutions.vipia.transcription.api.dto
 
+import br.com.vipsolutions.vipia.agent.AgentRunEntity
 import br.com.vipsolutions.vipia.transcription.TranscriptionEntity
 import br.com.vipsolutions.vipia.transcription.TranscriptionStatus
 import br.com.vipsolutions.vipia.transcription.turn.Turn
@@ -69,7 +70,29 @@ data class TranscriptionDetail(
     val language: String?,
     val model: String?,
     val utterances: List<UtteranceResponse>,
+    val agentRuns: List<AgentRunResponse> = emptyList(),
 )
+
+/** Execução de um agente sobre a transcrição. Não expõe modelo nem custo: são dados internos da plataforma. */
+data class AgentRunResponse(
+    val id: Long,
+    val agentId: Long,
+    val agentName: String,
+    val agentVersion: Int,
+    val status: TranscriptionStatus,
+    val resultText: String?,
+    val createdAt: Instant,
+) {
+    constructor(run: AgentRunEntity, agentName: String) : this(
+        id = requireNotNull(run.id),
+        agentId = run.agentId,
+        agentName = agentName,
+        agentVersion = run.agentVersion,
+        status = run.status,
+        resultText = run.resultText,
+        createdAt = run.createdAt,
+    )
+}
 
 /** Pedido de status em lote: os uniqueIds das chamadas mostradas numa tabela do front. */
 data class TranscriptionStatusRequest(
