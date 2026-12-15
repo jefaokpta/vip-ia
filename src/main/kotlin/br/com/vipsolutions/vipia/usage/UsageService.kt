@@ -31,6 +31,26 @@ class UsageService(
         )
     }
 
+    /** Consumo de uma execução de agente no OpenRouter; `cost` (USD) vem da resposta do provedor e pode ser nulo. */
+    fun recordAgentRun(
+        companyId: String, agentRunId: Long, model: String,
+        inputTokens: Int?, outputTokens: Int?, cost: BigDecimal?, now: Instant,
+    ) {
+        repository.save(
+            UsageRecordEntity(
+                companyId = companyId,
+                usageType = UsageType.AGENT_RUN,
+                referenceId = agentRunId,
+                provider = UsageProvider.OPENROUTER,
+                model = model,
+                inputTokens = inputTokens,
+                outputTokens = outputTokens,
+                cost = cost,
+                createdAt = now,
+            )
+        )
+    }
+
     fun transcriptionCost(audioSeconds: Double): BigDecimal =
         BigDecimal.valueOf(audioSeconds)
             .multiply(elevenLabsProperties.costPerHour)

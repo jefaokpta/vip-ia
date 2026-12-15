@@ -58,6 +58,13 @@ auth:
 
 vip-ia:
   agent:
+    poll-interval: PT10S
+    batch-size: 20
+    max-concurrency: 4
+    max-attempts: 6
+    retry-base-delay: PT1M
+    # maior que llm-timeout x modelos tentados em sequência
+    stuck-timeout: PT5M
     llm-timeout: PT60S
   kafka:
     listener:

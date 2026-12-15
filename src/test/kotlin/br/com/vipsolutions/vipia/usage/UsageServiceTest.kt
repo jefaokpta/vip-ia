@@ -2,14 +2,18 @@ package br.com.vipsolutions.vipia.usage
 
 import br.com.vipsolutions.vipia.elevenlabs.ElevenLabsProperties
 import io.mockk.mockk
+import io.mockk.every
+import io.mockk.slot
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 
 class UsageServiceTest {
 
+    private val repository = mockk<UsageRecordRepository>(relaxed = true)
     private val service = UsageService(
-        mockk(relaxed = true),
+        repository,
         ElevenLabsProperties("k", "http://el", "scribe_v3", 30, BigDecimal("0.20")),
     )
 
@@ -28,5 +32,27 @@ class UsageServiceTest {
     @Test
     fun `audio vazio custa zero`() {
         assertEquals(BigDecimal("0.000000"), service.transcriptionCost(0.0))
+    }
+
+    @Test
+    fun `recordAgentRun grava tokens, modelo e custo nulo`() {
+        val saved = slot<UsageRecordEntity>()
+        every { repository.save(capture(saved)) } answers { saved.captured }
+        val now = java.time.Instant.parse("2026-10-15T12:00:00Z")
+
+        service.recordAgentRun("100023", 7, "vendor/model-a", 120, 30, null, now)
+
+        with(saved.captured) {
+            assertEquals("100023", companyId)
+            assertEquals(UsageType.AGENT_RUN, usageType)
+            assertEquals(7L, referenceId)
+            assertEquals(UsageProvider.OPENROUTER, provider)
+            assertEquals("vendor/model-a", model)
+            assertEquals(120, inputTokens)
+            assertEquals(30, outputTokens)
+            assertNull(cost)
+            assertNull(audioSeconds)
+            assertEquals(now, createdAt)
+        }
     }
 }
