@@ -28,6 +28,8 @@ dependencies {
     implementation("software.amazon.awssdk:s3")
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("com.auth0:java-jwt:4.5.0")
+    implementation(platform("org.springframework.ai:spring-ai-bom:2.1.0"))
+    implementation("org.springframework.ai:spring-ai-starter-model-openai")
     implementation("io.micrometer:micrometer-registry-prometheus")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("tools.jackson.module:jackson-module-kotlin")

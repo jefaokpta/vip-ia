@@ -14,6 +14,21 @@ spring:
   sql:
     init:
       mode: never
+  ai:
+    openai:
+      api-key: ${OPENROUTER_API_KEY}
+      # o SDK OpenAI usa a base-url como está: precisa incluir /v1
+      base-url: https://openrouter.ai/api/v1
+      timeout: ${vip-ia.agent.llm-timeout:PT60S}
+      # o fallback entre modelos é feito pelo AgentExecutor
+      max-retries: 0
+    model:
+      embedding: none
+      image: none
+      audio:
+        speech: none
+        transcription: none
+      moderation: none
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
     sasl:
@@ -42,6 +57,8 @@ auth:
     secret: ${AUTH_JWT_SECRET}
 
 vip-ia:
+  agent:
+    llm-timeout: PT60S
   kafka:
     listener:
       auto-startup: true

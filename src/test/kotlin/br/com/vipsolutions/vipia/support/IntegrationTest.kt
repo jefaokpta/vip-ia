@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc
         "aws.s3.region=us-east-1",
         "aws.s3.recordings.bucket=recordings-bucket-test",
         "elevenlabs.api-key=test-elevenlabs-key",
+        "spring.ai.openai.api-key=test-openrouter-key",
     ]
 )
 @AutoConfigureMockMvc
