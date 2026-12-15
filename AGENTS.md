@@ -40,7 +40,9 @@ Resumo do que o serviço faz (detalhes em `MANIFESTO.md`):
 - **Spring Boot 4.1.1** (`spring-boot-starter-webmvc`) — Jackson 3 (`tools.jackson.*`) é o padrão; configure o compilador Kotlin com
   `-Xannotation-default-target=param-property` (recomendação da doc do Boot 4).
 - **Spring AI 2.x** (fase 2) — `spring-ai-starter-model-openai` apontado para o OpenRouter via
-  `spring.ai.openai.base-url=https://openrouter.ai/api`; o modelo de cada agente é passado por `OpenAiChatOptions`.
+  `spring.ai.openai.base-url=https://openrouter.ai/api/v1` (o `/v1` é obrigatório no Spring AI 2.1.0) e
+  `spring.ai.openai.max-retries=0` (o fallback entre modelos é do `AgentExecutor`); o modelo de cada execução vem da
+  tabela global `llm_model` e é passado por `OpenAiChatOptions`. Timeout em `vip-ia.agent.llm-timeout`.
 - **ElevenLabs Scribe v3** via `RestClient` do Spring (sem SDK) — `POST /v1/speech-to-text`, multipart, header
   `xi-api-key`, com `diarize=true` e `num_speakers=2`.
 - **AWS SDK v2 (S3)** — leitura do bucket de gravações (`recordings/{companyId}/{arquivo}.mp3`).
@@ -77,7 +79,7 @@ Teste único — o profile de teste usa valores fixos, então `.env` não é nec
 | `AWS_S3_RECORDINGS_BUCKET`        | Bucket das gravações (o mesmo em que o vip-worker faz upload)  |
 | `ELEVENLABS_API_KEY`              | Chave da ElevenLabs                                            |
 | `ELEVENLABS_COST_PER_HOUR`        | USD por hora de áudio para o `cost` (padrão `0.20`)            |
-| `OPENROUTER_API_KEY`              | Chave do OpenRouter (fase 2)                                   |
+| `OPENROUTER_API_KEY`              | Chave do OpenRouter (agentes); obrigatória para subir o app    |
 | `AUTH_JWT_SECRET`                 | **Mesmo segredo** do manager — valida o JWT (HMAC512)          |
 | `DEPLOY_HOST`                     | Host usado pelo `deploy-production.sh`                         |
 
@@ -101,7 +103,8 @@ TranscriptionProcessor (@Scheduled + virtual threads, concorrência limitada)
     ├─ grava transcript + raw_response (JSON do Scribe) → DONE; os turnos saem do JSON na leitura
     ├─ grava usage_record (segundos de áudio)
     └─ (fase 2) cria agent_run PENDING para cada agente automático da empresa
-AgentRunProcessor (fase 2) → ChatClient/OpenRouter → agent_run DONE + usage_record (tokens/custo)
+AgentRunProcessor (fase 2) → AgentExecutor → ChatModel/OpenRouter (fallback entre os llm_model por prioridade)
+    → agent_run DONE (prompt_snapshot, model_used, tokens, cost) + usage_record (tokens/custo)
 ```
 
 - **Idempotência:** chave única `(company_id, cdr_unique_id, record_name)`; mensagem repetida é ignorada.
@@ -120,7 +123,11 @@ AgentRunProcessor (fase 2) → ChatClient/OpenRouter → agent_run DONE + usage_
 - Sessão STATELESS; um filtro valida o JWT do manager (`HMAC512(AUTH_JWT_SECRET)`, issuer `"VIP API"`) e extrai
   `companyId`, `tenantId`, `roles` (e `managingCompany`, quando presente). **Não há login no vip-ia.**
 - Roles vêm do `RoleEnum` do manager (cumulativas): agentes da empresa exigem `ROLE_COMPANY_ADMIN`; agentes da
-  plataforma (`owner_company_id = NULL`) exigem `ROLE_SAAS_ADMIN`; `/internal/usage` exige `ROLE_SAAS_FINANCE`.
+  plataforma (`owner_company_id = NULL`) exigem `ROLE_SAAS_ADMIN`; `/internal/usage` exige `ROLE_SAAS_FINANCE`;
+  `/internal/llm-models` exige `ROLE_SAAS_SUPPORT` ou `ROLE_SAAS_ADMIN`.
+- Modelos LLM são **globais da plataforma** (`llm_model`, até 3, por prioridade) e **nunca aparecem** para empresas:
+  o agente da empresa define só o prompt. `DELETE /agents/{id}/auto` não checa visibilidade (sempre 204); o
+  `PUT` checa (404 se o agente não é visível).
 - Liberados sem token: apenas `/actuator/health` e `/actuator/prometheus` (proteção de rede, como nos outros apps)
   e `/error`. O `/error` precisa ficar aberto: com sessão stateless, o dispatch de erro (404/409/403) chega sem
   autenticação e viraria 401.

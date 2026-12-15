@@ -40,7 +40,7 @@ geradas por agentes de IA que o próprio cliente escolhe (ou cria) e aplica às 
 |------|---------|
 | Stack | Kotlin 2.3.21, **Spring Boot 4.1.x** (Boot 4.1.1), JDK 25 (virtual threads), Spring Data JDBC, MySQL 8 próprio |
 | Transcrição | **ElevenLabs Scribe v3** via `RestClient` (sem SDK) — `POST /v1/speech-to-text` com `scribe_v3`, `pt`, `diarize`, `num_speakers=2` |
-| LLM | **Spring AI 2.x** (`spring-ai-starter-model-openai`) com `base-url` do OpenRouter; modelo definido por agente |
+| LLM | **Spring AI 2.x** (`spring-ai-starter-model-openai`) com `base-url` `https://openrouter.ai/api/v1` (env `OPENROUTER_API_KEY`, `max-retries: 0`, timeout `vip-ia.agent.llm-timeout`); modelos **globais da plataforma** em `llm_model` (até 3, por prioridade, com fallback no nosso código), nunca mostrados às empresas |
 | Entrada | Tópico **novo publicado pelo manager** (`KAFKA_MANAGER_IA_CDR_TOPIC`); o vip-ia **não** consome `KAFKA_WORKER_CDR_TOPIC` |
 | API | REST própria na porta **8083**, validando o **JWT do manager** (`HMAC512(AUTH_JWT_SECRET)`, issuer `"VIP API"`) |
 | Agentes | Catálogo global + agentes por empresa; agente de empresa é `PRIVATE` por padrão e pode virar `PUBLIC` |
@@ -67,7 +67,7 @@ vip-worker ──CDR──> vip-pabx-manager ──(empresa tem módulo IA?)─�
 │   → raw_response → usage_record → agent_run PENDING (agentes automáticos)│
 │                                                                                     │
 │ AgentRunProcessor (fase 2)                                                          │
-│   prompt do agente + transcrição por locutor → ChatClient (OpenRouter)              │
+│   prompt do agente + transcrição por locutor ("Pessoa A", "Pessoa B"...) → ChatModel (OpenRouter)              │
 │   → valida saída (labels/schema) → agent_run DONE → usage_record                    │
 │                                                                                     │
 │ API REST (JWT do manager) ◄──────────────────────────────────── frontend (Angular)  │
@@ -147,18 +147,24 @@ Não há tabela de falas: os turnos (`speaker`, início, fim, texto) são montad
 ### Fase 2
 
 **`agent`**
-- `id`, `owner_company_id` (NULL = plataforma), `name`, `description`, `prompt`, `model` (id OpenRouter, ex.: `openai/gpt-4o-mini`)
+- `id`, `owner_company_id` (NULL = plataforma), `name`, `description`, `prompt` (sem coluna `model`: o modelo vem de `llm_model`)
 - `output_type` (`TEXT`, `CLASSIFICATION`, `JSON`), `output_labels` (JSON), `output_schema` (JSON Schema)
 - `visibility` (`PRIVATE`, `PUBLIC`), `version`, `active`, `created_at`, `updated_at`
 
-**`company_auto_agent`**
+**`llm_model`** (global da plataforma)
+- `id`, `model` (id OpenRouter, único), `priority` (1 = primeiro, único), `active`, `updated_at`. Até 3 modelos; se um falha, o
+  `AgentExecutor` tenta o próximo. Gerida só por `ROLE_SAAS_SUPPORT`+ via `/internal/llm-models`; nunca exposta a empresas.
+
+**`company_agent_auto`**
 - `company_id`, `agent_id` — agentes que rodam automaticamente nas novas transcrições da empresa
 
 **`agent_run`**
 - `id`, `company_id`, `agent_id`, `agent_version`, `transcription_id`, `trigger` (`AUTO`, `ON_DEMAND`)
 - `status`, `attempts`, `next_attempt_at`, `last_error`
 - `result_text`, `result_json`, `result_labels`
-- `model`, `input_tokens`, `output_tokens`, `cost`, `created_at`, `finished_at`
+- `prompt_snapshot` (cópia do prompt usado), `model_used` (modelo que respondeu), `input_tokens`, `output_tokens`,
+  `cost` (USD, nullable), `created_at`, `updated_at`
+- Único por `(transcription_id, agent_id, agent_version)` (idempotência)
 
 ### Regras de agentes
 
@@ -180,7 +186,8 @@ Todas as rotas exigem o JWT do manager e filtram por `companyId` do token.
 | POST | `/transcriptions/{id}/retry` | 1 | Reprocessa uma transcrição `FAILED` |
 | GET | `/internal/usage?companyId&from&to` | 1 | Consumo interno por empresa (`ROLE_SAAS_FINANCE`+) |
 | GET/POST/PUT/DELETE | `/agents` | 2 | CRUD; `GET` lista próprios + `PUBLIC` |
-| PUT/DELETE | `/agents/{id}/auto` | 2 | Liga/desliga o agente no automático da empresa |
+| PUT/DELETE | `/agents/{id}/auto` | 2 | Liga/desliga o agente no automático da empresa (`DELETE` não checa visibilidade: sempre 204; `PUT` dá 404) |
+| GET/PUT | `/internal/llm-models` | 2 | Lista/substitui os modelos LLM da plataforma (1 a 3, por prioridade); `ROLE_SAAS_SUPPORT`/`ROLE_SAAS_ADMIN` |
 | POST | `/agents/{id}/runs` | 2 | Execução sob demanda: lista de `transcriptionIds` ou filtro de período |
 | GET | `/agent-runs` | 2 | Resultados; filtros por agente, label, período (base para dashboards) |
 | GET | `/actuator/health`, `/actuator/prometheus` | 1 | Sem token; proteção de rede |

@@ -123,7 +123,7 @@ Se o agente foi desativado ou o vínculo removido entre o enqueue e a execução
 
 - Dependência `org.springframework.ai:spring-ai-starter-model-openai` (BOM Spring AI 2.x compatível com Boot 4.1;
   confirmar versão via Context7).
-- `application.yml`: `base-url: https://openrouter.ai/api`, `api-key: ${OPENROUTER_API_KEY}`; modelo default
+- `application.yml`: `base-url: https://openrouter.ai/api/v1`, `api-key: ${OPENROUTER_API_KEY}`; modelo default
   irrelevante (sempre sobrescrito por requisição). Timeout configurável (`agents.llm-timeout`, padrão 60s).
 - **Custo:** OpenRouter devolve `usage.cost` (USD) na resposta. Extrair do `usage.getNativeUsage()` (no SDK
   oficial OpenAI, campos extras ficam em `_additionalProperties()`). Se não for possível obtê-lo pelo Spring AI,
