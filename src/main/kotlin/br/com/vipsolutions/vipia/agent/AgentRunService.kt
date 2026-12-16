@@ -17,7 +17,8 @@ class AgentRunService(
      * (`userfield` INBOUND/OUTBOUND). Retorna quantos foram criados.
      */
     fun enqueueAutoRuns(companyId: String, transcriptionId: Long, userfield: String, now: Instant): Int {
-        val agentIds = autoRepository.activeAgentIdsFor(companyId, userfield)
+        // normaliza para não depender da collation (no MySQL a comparação ignora caixa, no H2 não)
+        val agentIds = autoRepository.activeAgentIdsFor(companyId, userfield.trim().uppercase())
         if (agentIds.isEmpty()) return 0
         val agents = agentRepository.findAllById(agentIds)
         agents.forEach { agent ->

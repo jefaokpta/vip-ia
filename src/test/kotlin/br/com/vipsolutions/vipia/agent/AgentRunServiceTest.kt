@@ -113,4 +113,22 @@ class AgentRunServiceTest : IntegrationTest() {
 
         assertEquals(0, runRepository.findByTranscriptionIds(listOf(task.id!!)).size)
     }
+
+    @Test
+    fun `userfield em minusculas ou com espacos casa com a direcao`() {
+        val entrada = agent()
+        autoRepository.link("100023", entrada.id!!, CallDirection.INBOUND, NOW)
+
+        assertEquals(1, service.enqueueAutoRuns("100023", 10, " inbound ", NOW))
+    }
+
+    @Test
+    fun `link de novo troca a direcao sem duplicar o vinculo`() {
+        val a = agent()
+        autoRepository.link("100023", a.id!!, CallDirection.INBOUND, NOW)
+        autoRepository.link("100023", a.id!!, CallDirection.OUTBOUND, NOW)
+
+        assertEquals(CallDirection.OUTBOUND, autoRepository.directionOf("100023", a.id!!))
+        assertEquals(1, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM company_agent_auto", Int::class.java))
+    }
 }

@@ -95,9 +95,7 @@ class AgentApiService(
     @Transactional
     fun enableAuto(user: UserPrincipal, id: Long, direction: CallDirection) {
         visibleOrNotFound(user, id)
-        if (autoRepository.updateDirection(user.companyId, id, direction) == 0) {
-            autoRepository.link(user.companyId, id, direction, Instant.now(clock))
-        }
+        autoRepository.link(user.companyId, id, direction, Instant.now(clock))
     }
 
     @Transactional

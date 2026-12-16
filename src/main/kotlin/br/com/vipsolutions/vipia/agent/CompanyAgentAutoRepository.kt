@@ -8,30 +8,21 @@ import java.time.Instant
 
 interface CompanyAgentAutoRepository : Repository<CompanyAgentAutoEntity, String> {
 
-    /** Idempotente: se o vínculo já existe, não faz nada (NOT EXISTS funciona no MySQL e no H2). */
+    /**
+     * Liga o automático ou troca a direção de um vínculo existente, num único comando (sem corrida entre UPDATE e
+     * INSERT em PUTs simultâneos). `VALUES()` é obsoleto no MySQL 8 mas ainda suportado; o alias de linha não roda no H2.
+     */
     @Modifying
     @Query(
         """INSERT INTO company_agent_auto (company_id, agent_id, call_direction, created_at)
-           SELECT :companyId, :agentId, :direction, :now
-           FROM (SELECT 1) AS dummy
-           WHERE NOT EXISTS (SELECT 1 FROM company_agent_auto WHERE company_id = :companyId AND agent_id = :agentId)"""
+           VALUES (:companyId, :agentId, :direction, :now)
+           ON DUPLICATE KEY UPDATE call_direction = VALUES(call_direction)"""
     )
     fun link(
         @Param("companyId") companyId: String,
         @Param("agentId") agentId: Long,
         @Param("direction") direction: CallDirection,
         @Param("now") now: Instant,
-    ): Int
-
-    @Modifying
-    @Query(
-        """UPDATE company_agent_auto SET call_direction = :direction
-           WHERE company_id = :companyId AND agent_id = :agentId"""
-    )
-    fun updateDirection(
-        @Param("companyId") companyId: String,
-        @Param("agentId") agentId: Long,
-        @Param("direction") direction: CallDirection,
     ): Int
 
     @Modifying
