@@ -106,7 +106,7 @@ class AgentRunProcessorTest : IntegrationTest() {
         assertEquals("Resuma a ligacao", done.promptSnapshot)
         assertEquals(120, done.inputTokens)
         assertEquals(30, done.outputTokens)
-        assertEquals(BigDecimal("0.000450"), done.cost)
+        assertEquals(0, BigDecimal("0.000450").compareTo(done.cost))
         assertEquals(
             "Pessoa A: Olá, bom dia.\nPessoa B: Bom dia.\nPessoa B: Pode falar.",
             transcriptSlot.captured,
@@ -116,7 +116,7 @@ class AgentRunProcessorTest : IntegrationTest() {
         assertEquals("vendor/model-a", usage.model)
         assertEquals(120, usage.inputTokens)
         assertEquals(30, usage.outputTokens)
-        assertEquals(BigDecimal("0.000450"), usage.cost)
+        assertEquals(0, BigDecimal("0.000450").compareTo(usage.cost))
         assertEquals("100023", usage.companyId)
     }
 

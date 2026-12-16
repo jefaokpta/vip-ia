@@ -54,7 +54,7 @@ CREATE TABLE agent_run
     prompt_snapshot  TEXT            NULL,
     input_tokens     INT             NULL,
     output_tokens    INT             NULL,
-    cost             DECIMAL(15, 6)  NULL,
+    cost             DECIMAL(18, 10)  NULL,
     created_at       DATETIME(3)     NOT NULL,
     updated_at       DATETIME(3)     NOT NULL,
     UNIQUE KEY uk_agent_run_transcription_agent_version (transcription_id, agent_id, agent_version),

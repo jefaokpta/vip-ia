@@ -91,6 +91,17 @@ class AgentRunRepositoryTest : IntegrationTest() {
     }
 
     @Test
+    fun `markDone guarda custo do OpenRouter com 10 casas sem truncar`() {
+        val id = runRepository.save(run()).id!!
+        runRepository.claim(id, NOW)
+
+        runRepository.markDone(id, "resumo", "modelo/x", "prompt", 225, 212, BigDecimal("0.0000801234"), NOW)
+
+        val loaded = runRepository.findByTranscriptionIds(listOf(10)).single()
+        assertEquals(0, BigDecimal("0.0000801234").compareTo(loaded.cost))
+    }
+
+    @Test
     fun `markRetry, markFailed e resetStale atualizam o estado`() {
         val id = runRepository.save(run()).id!!
         runRepository.claim(id, NOW.minusSeconds(600))

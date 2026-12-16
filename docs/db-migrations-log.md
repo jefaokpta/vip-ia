@@ -30,3 +30,12 @@ Rodar na ordem:
 **Antes de rodar o seed:** os ids de modelo `<ID_MUSE_EMBER_1_1>` (prioridade 1) e `<ID_GLM_5_3>` (prioridade 2) são
 **placeholders**. Substituir pelos ids exatos do OpenRouter, confirmados pelo responsável. O 3º modelo entra depois, pela API.
 O vínculo `company_agent_auto` de cada empresa é inserido à parte (por empresa).
+
+## 2026-12-16 — Precisão do custo (OpenRouter)
+
+O custo por execução do OpenRouter tem mais de 6 casas decimais e `DECIMAL(15,6)` truncava sem erro
+(`Data truncated for column 'cost'`). Rodar:
+
+1. `src/main/resources/db/migration/alter_cost_precision.sql` (`agent_run.cost` e `usage_record.cost` → `DECIMAL(18,10)`)
+
+Os `create_*.sql` já foram atualizados para `DECIMAL(18,10)`; em banco novo este passo é inócuo.

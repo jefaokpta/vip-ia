@@ -9,7 +9,7 @@ CREATE TABLE usage_record
     audio_seconds DOUBLE          NULL,
     input_tokens  INT             NULL,
     output_tokens INT             NULL,
-    cost          DECIMAL(15, 6)  NULL,
+    cost          DECIMAL(18, 10)  NULL,
     created_at    DATETIME(3)     NOT NULL,
     INDEX idx_usage_company_created (company_id, created_at),
     INDEX idx_usage_reference (reference_id, usage_type)

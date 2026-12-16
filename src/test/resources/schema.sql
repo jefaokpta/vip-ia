@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS usage_record
     audio_seconds DOUBLE,
     input_tokens  INT,
     output_tokens INT,
-    cost          DECIMAL(15, 6),
+    cost          DECIMAL(18, 10),
     created_at    TIMESTAMP(3)   NOT NULL
 );
 
@@ -98,7 +98,7 @@ CREATE TABLE IF NOT EXISTS agent_run
     prompt_snapshot  TEXT,
     input_tokens     INT,
     output_tokens    INT,
-    cost             DECIMAL(15, 6),
+    cost             DECIMAL(18, 10),
     created_at       TIMESTAMP(3)   NOT NULL,
     updated_at       TIMESTAMP(3)   NOT NULL,
     CONSTRAINT uk_agent_run_transcription_agent_version UNIQUE (transcription_id, agent_id, agent_version)
