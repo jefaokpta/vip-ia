@@ -12,14 +12,24 @@ import org.springframework.stereotype.Component
 import java.io.IOException
 import java.util.concurrent.TimeoutException
 
-/** Executa um prompt no OpenRouter tentando os modelos na ordem da lista (fallback). */
+/**
+ * Executa um agente no OpenRouter tentando os modelos na ordem da lista (fallback).
+ *
+ * Ordem das mensagens: system prompt da plataforma, transcrição, prompt do agente. O prefixo (plataforma + transcrição)
+ * é igual para todos os agentes da mesma chamada, o que permite ao OpenRouter reaproveitar o prompt cache.
+ */
 @Component
 class AgentExecutor(private val chatModel: ChatModel) {
 
     private val log = LoggerFactory.getLogger(javaClass)
 
-    fun execute(prompt: String, transcript: String, models: List<String>): AgentExecutionResult {
+    fun execute(platformPrompt: String, transcript: String, agentPrompt: String, models: List<String>): AgentExecutionResult {
         if (models.isEmpty()) throw AgentExecutionFailedException("Nenhum modelo LLM ativo", retryable = true)
+        val messages = listOfNotNull(
+            platformPrompt.takeIf { it.isNotBlank() }?.let { SystemMessage(it) },
+            UserMessage(transcript),
+            UserMessage(agentPrompt),
+        )
 
         val errors = mutableListOf<String>()
         var anyRetryable = false
@@ -27,7 +37,7 @@ class AgentExecutor(private val chatModel: ChatModel) {
             try {
                 val response = chatModel.call(
                     Prompt(
-                        listOf(SystemMessage(prompt), UserMessage(transcript)),
+                        messages,
                         OpenAiChatOptions.builder().model(model).build(),
                     )
                 )

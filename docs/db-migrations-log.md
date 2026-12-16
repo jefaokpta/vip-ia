@@ -46,5 +46,7 @@ Rodar:
 
 1. `src/main/resources/db/migration/create_platform_prompt.sql` (cria `platform_prompt` com o texto inicial; não sobrescreve se já existir)
 2. Remover do prompt do agente "Resumo da chamada" a frase de abertura, que agora vem da plataforma:
-   `UPDATE agent SET prompt = TRIM(SUBSTRING(prompt, LOCATE('Escreva,', prompt))), version = version + 1, updated_at = NOW(3) WHERE owner_company_id IS NULL AND name = 'Resumo da chamada' AND prompt LIKE 'Você receberá%';`
-   (revisar o texto resultante — ver o seed atualizado em `seed_agent_resumo.sql`).
+   ```sql
+   UPDATE agent SET prompt = 'Escreva um resumo objetivo da conversa contendo: 1) o motivo do contato; 2) os pontos principais discutidos; 3) os encaminhamentos combinados (próximos passos, responsáveis e prazos, se houver). Seja conciso, não invente informações que não estejam na transcrição e não inclua comentários fora do resumo.', version = version + 1, updated_at = NOW(3)
+   WHERE owner_company_id IS NULL AND name = 'Resumo da chamada';
+   ```

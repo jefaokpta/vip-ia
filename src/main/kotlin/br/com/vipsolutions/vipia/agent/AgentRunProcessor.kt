@@ -24,6 +24,7 @@ class AgentRunProcessor(
     private val modelRepository: LlmModelRepository,
     private val turnService: TurnService,
     private val executor: AgentExecutor,
+    private val platformPromptRepository: PlatformPromptRepository,
     private val completionService: AgentRunCompletionService,
     private val properties: AgentProperties,
     private val clock: Clock,
@@ -79,8 +80,10 @@ class AgentRunProcessor(
             }
             val transcript = turns.joinToString("\n") { "${speakerLabel(it.speaker)}: ${it.content}" }
             val models = modelRepository.findActiveOrdered().map { it.model }
-            val result = executor.execute(agent.prompt, transcript, models)
-            completionService.complete(run, agent.prompt, result)
+            val platformPrompt = platformPromptRepository.current().trim()
+            val result = executor.execute(platformPrompt, transcript, agent.prompt, models)
+            val snapshot = if (platformPrompt.isEmpty()) agent.prompt else "$platformPrompt\n\n${agent.prompt}"
+            completionService.complete(run, snapshot, result)
             logger.info("agent_run $id >> agente ${agent.id} executado com ${result.model}")
         } catch (e: AgentExecutionFailedException) {
             registerFailure(run, e.message ?: "Falha na execucao do agente", e.retryable)

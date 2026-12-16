@@ -50,11 +50,24 @@ class AgentExecutorTest {
     private fun status429() = RateLimitException.builder().headers(Headers.builder().build()).build()
 
     @Test
+    fun `system prompt da plataforma em branco nao envia SystemMessage`() {
+        val captured = slot<Prompt>()
+        every { chatModel.call(capture(captured)) } returns response("ok")
+
+        executor.execute("  ", "transcricao", "seja breve", listOf("m1"))
+
+        val msgs = captured.captured.instructions
+        assertEquals(2, msgs.size)
+        assertTrue(msgs[0] is UserMessage && msgs[0].text == "transcricao")
+        assertTrue(msgs[1] is UserMessage && msgs[1].text == "seja breve")
+    }
+
+    @Test
     fun `primeiro modelo responde e nao chama o segundo`() {
         val captured = slot<Prompt>()
         every { chatModel.call(capture(captured)) } returns response("resumo", 0.0012)
 
-        val result = executor.execute("seja breve", "transcricao", listOf("m1", "m2"))
+        val result = executor.execute("plataforma", "transcricao", "seja breve", listOf("m1", "m2"))
 
         assertEquals("resumo", result.text)
         assertEquals("m1", result.model)
@@ -63,8 +76,10 @@ class AgentExecutorTest {
         assertEquals(0, BigDecimal("0.0012").compareTo(result.cost))
         assertEquals("m1", modelOf(captured.captured))
         val msgs = captured.captured.instructions
-        assertTrue(msgs[0] is SystemMessage && msgs[0].text == "seja breve")
+        assertEquals(3, msgs.size)
+        assertTrue(msgs[0] is SystemMessage && msgs[0].text == "plataforma")
         assertTrue(msgs[1] is UserMessage && msgs[1].text == "transcricao")
+        assertTrue(msgs[2] is UserMessage && msgs[2].text == "seja breve")
         verify(exactly = 1) { chatModel.call(any<Prompt>()) }
     }
 
@@ -73,7 +88,7 @@ class AgentExecutorTest {
         every { chatModel.call(match<Prompt> { modelOf(it) == "m1" }) } throws status503()
         every { chatModel.call(match<Prompt> { modelOf(it) == "m2" }) } returns response("ok")
 
-        val result = executor.execute("p", "t", listOf("m1", "m2"))
+        val result = executor.execute("plataforma", "t", "p", listOf("m1", "m2"))
 
         assertEquals("m2", result.model)
         assertEquals("ok", result.text)
@@ -84,14 +99,14 @@ class AgentExecutorTest {
         every { chatModel.call(match<Prompt> { modelOf(it) == "m1" }) } returns response("   ")
         every { chatModel.call(match<Prompt> { modelOf(it) == "m2" }) } returns response("ok")
 
-        assertEquals("m2", executor.execute("p", "t", listOf("m1", "m2")).model)
+        assertEquals("m2", executor.execute("plataforma", "t", "p", listOf("m1", "m2")).model)
     }
 
     @Test
     fun `todos falham com 400 gera excecao nao retentavel`() {
         every { chatModel.call(any<Prompt>()) } throws status400()
 
-        val ex = assertThrows<AgentExecutionFailedException> { executor.execute("p", "t", listOf("m1", "m2")) }
+        val ex = assertThrows<AgentExecutionFailedException> { executor.execute("plataforma", "t", "p", listOf("m1", "m2")) }
 
         assertEquals(false, ex.retryable)
         assertTrue(ex.message!!.contains("m1: ") && ex.message!!.contains("m2: "))
@@ -102,14 +117,14 @@ class AgentExecutorTest {
         every { chatModel.call(match<Prompt> { modelOf(it) == "m1" }) } throws status400()
         every { chatModel.call(match<Prompt> { modelOf(it) == "m2" }) } throws status429()
 
-        val ex = assertThrows<AgentExecutionFailedException> { executor.execute("p", "t", listOf("m1", "m2")) }
+        val ex = assertThrows<AgentExecutionFailedException> { executor.execute("plataforma", "t", "p", listOf("m1", "m2")) }
 
         assertEquals(true, ex.retryable)
     }
 
     @Test
     fun `lista vazia gera excecao retentavel Nenhum modelo LLM ativo`() {
-        val ex = assertThrows<AgentExecutionFailedException> { executor.execute("p", "t", emptyList()) }
+        val ex = assertThrows<AgentExecutionFailedException> { executor.execute("plataforma", "t", "p", emptyList()) }
 
         assertEquals("Nenhum modelo LLM ativo", ex.message)
         assertEquals(true, ex.retryable)
