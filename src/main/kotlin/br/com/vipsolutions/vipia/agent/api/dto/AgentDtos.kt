@@ -37,3 +37,6 @@ data class AgentResponse(
     val editable: Boolean,
     val autoEnabled: Boolean,
 )
+
+/** System prompt da plataforma (só SAAS_SUPPORT+). Em branco desliga o prefixo. */
+data class PlatformPromptDto(val content: String)

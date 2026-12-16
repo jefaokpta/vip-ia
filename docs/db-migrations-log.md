@@ -39,3 +39,12 @@ O custo por execução do OpenRouter tem mais de 6 casas decimais e `DECIMAL(15,
 1. `src/main/resources/db/migration/alter_cost_precision.sql` (`agent_run.cost` e `usage_record.cost` → `DECIMAL(18,10)`)
 
 Os `create_*.sql` já foram atualizados para `DECIMAL(18,10)`; em banco novo este passo é inócuo.
+
+## 2026-12-16 — System prompt da plataforma
+
+Rodar:
+
+1. `src/main/resources/db/migration/create_platform_prompt.sql` (cria `platform_prompt` com o texto inicial; não sobrescreve se já existir)
+2. Remover do prompt do agente "Resumo da chamada" a frase de abertura, que agora vem da plataforma:
+   `UPDATE agent SET prompt = TRIM(SUBSTRING(prompt, LOCATE('Escreva,', prompt))), version = version + 1, updated_at = NOW(3) WHERE owner_company_id IS NULL AND name = 'Resumo da chamada' AND prompt LIKE 'Você receberá%';`
+   (revisar o texto resultante — ver o seed atualizado em `seed_agent_resumo.sql`).
