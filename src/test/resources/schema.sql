@@ -112,3 +112,11 @@ CREATE TABLE IF NOT EXISTS platform_prompt
     content    TEXT         NOT NULL,
     updated_at TIMESTAMP(3) NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS llm_price_limit
+(
+    id                   INT            NOT NULL PRIMARY KEY,
+    max_prompt_price     DECIMAL(10, 4),
+    max_completion_price DECIMAL(10, 4),
+    updated_at           TIMESTAMP(3)   NOT NULL
+);

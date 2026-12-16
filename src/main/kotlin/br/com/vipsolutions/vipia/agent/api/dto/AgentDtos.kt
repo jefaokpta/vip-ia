@@ -40,3 +40,6 @@ data class AgentResponse(
 
 /** System prompt da plataforma (só SAAS_SUPPORT+). Em branco desliga o prefixo. */
 data class PlatformPromptDto(val content: String)
+
+/** Preço máximo por provedor no OpenRouter (US$ por milhão de tokens); `null` remove o limite daquele lado. */
+data class LlmPriceLimitDto(val maxPromptPrice: java.math.BigDecimal?, val maxCompletionPrice: java.math.BigDecimal?)

@@ -50,3 +50,9 @@ Rodar:
    UPDATE agent SET prompt = 'Escreva um resumo objetivo da conversa contendo: 1) o motivo do contato; 2) os pontos principais discutidos; 3) os encaminhamentos combinados (próximos passos, responsáveis e prazos, se houver). Seja conciso, não invente informações que não estejam na transcrição e não inclua comentários fora do resumo.', version = version + 1, updated_at = NOW(3)
    WHERE owner_company_id IS NULL AND name = 'Resumo da chamada';
    ```
+
+## 2026-12-16 — Teto de preço por provedor (OpenRouter)
+
+Rodar:
+
+1. `src/main/resources/db/migration/create_llm_price_limit.sql` (cria `llm_price_limit` com entrada US$ 0,15 e saída US$ 0,40 por milhão de tokens; não sobrescreve se já existir)

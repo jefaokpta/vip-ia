@@ -39,6 +39,7 @@ class AgentRunProcessorTest : IntegrationTest() {
     @Autowired lateinit var completionService: AgentRunCompletionService
     @Autowired lateinit var properties: AgentProperties
     @Autowired lateinit var platformPromptRepository: PlatformPromptRepository
+    @Autowired lateinit var priceLimitRepository: LlmPriceLimitRepository
 
     private val executor = mockk<AgentExecutor>()
     private lateinit var processor: AgentRunProcessor
@@ -55,6 +56,7 @@ class AgentRunProcessorTest : IntegrationTest() {
             turnService = turnService,
             executor = executor,
             platformPromptRepository = platformPromptRepository,
+            priceLimitRepository = priceLimitRepository,
             completionService = completionService,
             properties = properties,
             clock = Clock.fixed(NOW, ZoneOffset.UTC),
@@ -98,8 +100,10 @@ class AgentRunProcessorTest : IntegrationTest() {
         val run = run(agent, transcription())
         val transcriptSlot = slot<String>()
         platformPromptRepository.save("Responda sempre em português do Brasil.", NOW)
+        priceLimitRepository.save(LlmPriceLimit(BigDecimal("0.15"), BigDecimal("0.40")), NOW)
         every {
             executor.execute(
+                LlmPriceLimit(BigDecimal("0.1500"), BigDecimal("0.4000")),
                 "Responda sempre em português do Brasil.", capture(transcriptSlot), "Resuma a ligacao", listOf("vendor/model-a"),
             )
         } returns okResult
@@ -130,7 +134,7 @@ class AgentRunProcessorTest : IntegrationTest() {
     @Test
     fun `falha retentavel vai para RETRY com next_attempt_at`() {
         val run = run(agent(), transcription())
-        every { executor.execute(any(), any(), any(), any()) } throws AgentExecutionFailedException("timeout", retryable = true)
+        every { executor.execute(any(), any(), any(), any(), any()) } throws AgentExecutionFailedException("timeout", retryable = true)
 
         processor.processDueTasks()
 
@@ -145,7 +149,7 @@ class AgentRunProcessorTest : IntegrationTest() {
     @Test
     fun `falha nao retentavel vai para FAILED`() {
         val run = run(agent(), transcription())
-        every { executor.execute(any(), any(), any(), any()) } throws AgentExecutionFailedException("HTTP 400", retryable = false)
+        every { executor.execute(any(), any(), any(), any(), any()) } throws AgentExecutionFailedException("HTTP 400", retryable = false)
 
         processor.processDueTasks()
 
@@ -158,7 +162,7 @@ class AgentRunProcessorTest : IntegrationTest() {
     @Test
     fun `esgotadas as tentativas vai para FAILED`() {
         val run = run(agent(), transcription(), status = TranscriptionStatus.RETRY, attempts = 5)
-        every { executor.execute(any(), any(), any(), any()) } throws AgentExecutionFailedException("timeout", retryable = true)
+        every { executor.execute(any(), any(), any(), any(), any()) } throws AgentExecutionFailedException("timeout", retryable = true)
 
         processor.processDueTasks()
 
@@ -170,7 +174,7 @@ class AgentRunProcessorTest : IntegrationTest() {
     @Test
     fun `erro longa e truncada em 1000 caracteres`() {
         val run = run(agent(), transcription())
-        every { executor.execute(any(), any(), any(), any()) } throws AgentExecutionFailedException("x".repeat(5000), retryable = false)
+        every { executor.execute(any(), any(), any(), any(), any()) } throws AgentExecutionFailedException("x".repeat(5000), retryable = false)
 
         processor.processDueTasks()
 
@@ -187,7 +191,7 @@ class AgentRunProcessorTest : IntegrationTest() {
         val failed = runRepository.findById(run.id!!).get()
         assertEquals(TranscriptionStatus.FAILED, failed.status)
         assertEquals("Agente inativo ou desvinculado", failed.lastError)
-        verify(exactly = 0) { executor.execute(any(), any(), any(), any()) }
+        verify(exactly = 0) { executor.execute(any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -206,7 +210,7 @@ class AgentRunProcessorTest : IntegrationTest() {
         val failed = runRepository.findById(run.id!!).get()
         assertEquals(TranscriptionStatus.FAILED, failed.status)
         assertEquals("Agente inativo ou desvinculado", failed.lastError)
-        verify(exactly = 0) { executor.execute(any(), any(), any(), any()) }
+        verify(exactly = 0) { executor.execute(any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -232,7 +236,7 @@ class AgentRunProcessorTest : IntegrationTest() {
         val failed = runRepository.findById(run.id!!).get()
         assertEquals(TranscriptionStatus.FAILED, failed.status)
         assertEquals("Agente inativo ou desvinculado", failed.lastError)
-        verify(exactly = 0) { executor.execute(any(), any(), any(), any()) }
+        verify(exactly = 0) { executor.execute(any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -240,7 +244,7 @@ class AgentRunProcessorTest : IntegrationTest() {
         val agent = agent()
         autoRepository.link("100023", agent.id!!, NOW)
         val run = run(agent, transcription(), trigger = AgentRunTrigger.AUTO)
-        every { executor.execute(any(), any(), any(), any()) } returns okResult
+        every { executor.execute(any(), any(), any(), any(), any()) } returns okResult
 
         processor.processDueTasks()
 
@@ -256,7 +260,7 @@ class AgentRunProcessorTest : IntegrationTest() {
         val failed = runRepository.findById(run.id!!).get()
         assertEquals(TranscriptionStatus.FAILED, failed.status)
         assertEquals("output_type nao suportado: JSON", failed.lastError)
-        verify(exactly = 0) { executor.execute(any(), any(), any(), any()) }
+        verify(exactly = 0) { executor.execute(any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -268,7 +272,7 @@ class AgentRunProcessorTest : IntegrationTest() {
         val failed = runRepository.findById(run.id!!).get()
         assertEquals(TranscriptionStatus.FAILED, failed.status)
         assertEquals("Transcricao sem falas", failed.lastError)
-        verify(exactly = 0) { executor.execute(any(), any(), any(), any()) }
+        verify(exactly = 0) { executor.execute(any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -276,7 +280,7 @@ class AgentRunProcessorTest : IntegrationTest() {
         val agent = agent()
         val first = run(agent, transcription())
         val models = mutableListOf<List<String>>()
-        every { executor.execute(any(), any(), any(), capture(models)) } returns okResult
+        every { executor.execute(any(), any(), any(), any(), capture(models)) } returns okResult
 
         processor.processDueTasks()
         modelRepository.deleteAll()
@@ -296,7 +300,7 @@ class AgentRunProcessorTest : IntegrationTest() {
         val stuckSince = NOW.minus(properties.stuckTimeout).minusSeconds(1)
         val stuck = run(agent, transcription(), status = TranscriptionStatus.PROCESSING)
         jdbcTemplate.update("UPDATE agent_run SET updated_at = ? WHERE id = ?", java.sql.Timestamp.from(stuckSince), stuck.id)
-        every { executor.execute(any(), any(), any(), any()) } returns okResult
+        every { executor.execute(any(), any(), any(), any(), any()) } returns okResult
 
         processor.processDueTasks()
 
@@ -312,7 +316,7 @@ class AgentRunProcessorTest : IntegrationTest() {
 
         processor.processOne(run)
 
-        verify(exactly = 0) { executor.execute(any(), any(), any(), any()) }
+        verify(exactly = 0) { executor.execute(any(), any(), any(), any(), any()) }
         assertNull(runRepository.findById(run.id!!).get().resultText)
     }
 
@@ -320,7 +324,7 @@ class AgentRunProcessorTest : IntegrationTest() {
     fun `sem system prompt da plataforma o snapshot e so o prompt do agente`() {
         val agent = agent()
         val run = run(agent, transcription())
-        every { executor.execute("", any(), "Resuma a ligacao", listOf("vendor/model-a")) } returns okResult
+        every { executor.execute(any(), "", any(), "Resuma a ligacao", listOf("vendor/model-a")) } returns okResult
 
         processor.processDueTasks()
 

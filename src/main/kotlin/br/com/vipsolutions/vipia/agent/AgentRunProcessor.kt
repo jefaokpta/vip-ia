@@ -25,6 +25,7 @@ class AgentRunProcessor(
     private val turnService: TurnService,
     private val executor: AgentExecutor,
     private val platformPromptRepository: PlatformPromptRepository,
+    private val priceLimitRepository: LlmPriceLimitRepository,
     private val completionService: AgentRunCompletionService,
     private val properties: AgentProperties,
     private val clock: Clock,
@@ -81,7 +82,7 @@ class AgentRunProcessor(
             val transcript = turns.joinToString("\n") { "${speakerLabel(it.speaker)}: ${it.content}" }
             val models = modelRepository.findActiveOrdered().map { it.model }
             val platformPrompt = platformPromptRepository.current().trim()
-            val result = executor.execute(platformPrompt, transcript, agent.prompt, models)
+            val result = executor.execute(priceLimitRepository.current(), platformPrompt, transcript, agent.prompt, models)
             val snapshot = if (platformPrompt.isEmpty()) agent.prompt else "$platformPrompt\n\n${agent.prompt}"
             completionService.complete(run, snapshot, result)
             logger.info("agent_run $id >> agente ${agent.id} executado com ${result.model}")

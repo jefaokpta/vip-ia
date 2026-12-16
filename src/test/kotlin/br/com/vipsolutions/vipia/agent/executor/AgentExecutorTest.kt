@@ -20,6 +20,7 @@ import org.springframework.ai.chat.metadata.DefaultUsage
 import org.springframework.ai.chat.model.ChatModel
 import org.springframework.ai.chat.model.ChatResponse
 import org.springframework.ai.chat.model.Generation
+import br.com.vipsolutions.vipia.agent.LlmPriceLimit
 import org.springframework.ai.chat.prompt.Prompt
 import org.springframework.ai.openai.OpenAiChatOptions
 import java.math.BigDecimal
@@ -50,11 +51,44 @@ class AgentExecutorTest {
     private fun status429() = RateLimitException.builder().headers(Headers.builder().build()).build()
 
     @Test
+    fun `envia provider max_price com os limites configurados`() {
+        val captured = slot<Prompt>()
+        every { chatModel.call(capture(captured)) } returns response("ok")
+
+        executor.execute(LlmPriceLimit(BigDecimal("0.15"), BigDecimal("0.40")), "p", "t", "a", listOf("m1"))
+
+        val extra = (captured.captured.options as OpenAiChatOptions).extraBody
+        assertEquals(mapOf("provider" to mapOf("max_price" to mapOf("prompt" to BigDecimal("0.15"), "completion" to BigDecimal("0.40")))), extra)
+    }
+
+    @Test
+    fun `limite so de saida envia apenas completion`() {
+        val captured = slot<Prompt>()
+        every { chatModel.call(capture(captured)) } returns response("ok")
+
+        executor.execute(LlmPriceLimit(null, BigDecimal("0.40")), "p", "t", "a", listOf("m1"))
+
+        val extra = (captured.captured.options as OpenAiChatOptions).extraBody
+        assertEquals(mapOf("provider" to mapOf("max_price" to mapOf("completion" to BigDecimal("0.40")))), extra)
+    }
+
+    @Test
+    fun `sem limite nao envia provider`() {
+        val captured = slot<Prompt>()
+        every { chatModel.call(capture(captured)) } returns response("ok")
+
+        executor.execute(NO_LIMIT, "p", "t", "a", listOf("m1"))
+
+        val extra = (captured.captured.options as OpenAiChatOptions).extraBody
+        assertTrue(extra.isNullOrEmpty())
+    }
+
+    @Test
     fun `system prompt da plataforma em branco nao envia SystemMessage`() {
         val captured = slot<Prompt>()
         every { chatModel.call(capture(captured)) } returns response("ok")
 
-        executor.execute("  ", "transcricao", "seja breve", listOf("m1"))
+        executor.execute(NO_LIMIT, "  ", "transcricao", "seja breve", listOf("m1"))
 
         val msgs = captured.captured.instructions
         assertEquals(2, msgs.size)
@@ -67,7 +101,7 @@ class AgentExecutorTest {
         val captured = slot<Prompt>()
         every { chatModel.call(capture(captured)) } returns response("resumo", 0.0012)
 
-        val result = executor.execute("plataforma", "transcricao", "seja breve", listOf("m1", "m2"))
+        val result = executor.execute(NO_LIMIT, "plataforma", "transcricao", "seja breve", listOf("m1", "m2"))
 
         assertEquals("resumo", result.text)
         assertEquals("m1", result.model)
@@ -88,7 +122,7 @@ class AgentExecutorTest {
         every { chatModel.call(match<Prompt> { modelOf(it) == "m1" }) } throws status503()
         every { chatModel.call(match<Prompt> { modelOf(it) == "m2" }) } returns response("ok")
 
-        val result = executor.execute("plataforma", "t", "p", listOf("m1", "m2"))
+        val result = executor.execute(NO_LIMIT, "plataforma", "t", "p", listOf("m1", "m2"))
 
         assertEquals("m2", result.model)
         assertEquals("ok", result.text)
@@ -99,14 +133,14 @@ class AgentExecutorTest {
         every { chatModel.call(match<Prompt> { modelOf(it) == "m1" }) } returns response("   ")
         every { chatModel.call(match<Prompt> { modelOf(it) == "m2" }) } returns response("ok")
 
-        assertEquals("m2", executor.execute("plataforma", "t", "p", listOf("m1", "m2")).model)
+        assertEquals("m2", executor.execute(NO_LIMIT, "plataforma", "t", "p", listOf("m1", "m2")).model)
     }
 
     @Test
     fun `todos falham com 400 gera excecao nao retentavel`() {
         every { chatModel.call(any<Prompt>()) } throws status400()
 
-        val ex = assertThrows<AgentExecutionFailedException> { executor.execute("plataforma", "t", "p", listOf("m1", "m2")) }
+        val ex = assertThrows<AgentExecutionFailedException> { executor.execute(NO_LIMIT, "plataforma", "t", "p", listOf("m1", "m2")) }
 
         assertEquals(false, ex.retryable)
         assertTrue(ex.message!!.contains("m1: ") && ex.message!!.contains("m2: "))
@@ -117,14 +151,14 @@ class AgentExecutorTest {
         every { chatModel.call(match<Prompt> { modelOf(it) == "m1" }) } throws status400()
         every { chatModel.call(match<Prompt> { modelOf(it) == "m2" }) } throws status429()
 
-        val ex = assertThrows<AgentExecutionFailedException> { executor.execute("plataforma", "t", "p", listOf("m1", "m2")) }
+        val ex = assertThrows<AgentExecutionFailedException> { executor.execute(NO_LIMIT, "plataforma", "t", "p", listOf("m1", "m2")) }
 
         assertEquals(true, ex.retryable)
     }
 
     @Test
     fun `lista vazia gera excecao retentavel Nenhum modelo LLM ativo`() {
-        val ex = assertThrows<AgentExecutionFailedException> { executor.execute("plataforma", "t", "p", emptyList()) }
+        val ex = assertThrows<AgentExecutionFailedException> { executor.execute(NO_LIMIT, "plataforma", "t", "p", emptyList()) }
 
         assertEquals("Nenhum modelo LLM ativo", ex.message)
         assertEquals(true, ex.retryable)
@@ -135,5 +169,9 @@ class AgentExecutorTest {
         assertEquals(0, BigDecimal("0.0034").compareTo(OpenRouterCost.from(response("x", 0.0034))))
         assertNull(OpenRouterCost.from(response("x")))
         assertNull(OpenRouterCost.from(ChatResponse(listOf(Generation(AssistantMessage("x"))))))
+    }
+
+    private companion object {
+        val NO_LIMIT = LlmPriceLimit(null, null)
     }
 }

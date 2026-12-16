@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.ai.chat.messages.SystemMessage
 import org.springframework.ai.chat.messages.UserMessage
 import org.springframework.ai.chat.model.ChatModel
+import br.com.vipsolutions.vipia.agent.LlmPriceLimit
 import org.springframework.ai.chat.prompt.Prompt
 import org.springframework.ai.openai.OpenAiChatOptions
 import org.springframework.stereotype.Component
@@ -23,8 +24,9 @@ class AgentExecutor(private val chatModel: ChatModel) {
 
     private val log = LoggerFactory.getLogger(javaClass)
 
-    fun execute(platformPrompt: String, transcript: String, agentPrompt: String, models: List<String>): AgentExecutionResult {
+    fun execute(priceLimit: LlmPriceLimit, platformPrompt: String, transcript: String, agentPrompt: String, models: List<String>): AgentExecutionResult {
         if (models.isEmpty()) throw AgentExecutionFailedException("Nenhum modelo LLM ativo", retryable = true)
+        val extraBody = providerExtraBody(priceLimit)
         val messages = listOfNotNull(
             platformPrompt.takeIf { it.isNotBlank() }?.let { SystemMessage(it) },
             UserMessage(transcript),
@@ -38,7 +40,7 @@ class AgentExecutor(private val chatModel: ChatModel) {
                 val response = chatModel.call(
                     Prompt(
                         messages,
-                        OpenAiChatOptions.builder().model(model).build(),
+                        OpenAiChatOptions.builder().model(model).apply { if (extraBody != null) extraBody(extraBody) }.build(),
                     )
                 )
                 val text = response.result?.output?.text
@@ -64,6 +66,18 @@ class AgentExecutor(private val chatModel: ChatModel) {
             }
         }
         throw AgentExecutionFailedException(errors.joinToString("; "), anyRetryable)
+    }
+
+    /**
+     * `provider.max_price` do OpenRouter: só aceita provedores até esse preço (US$/milhão de tokens). Sem provedor
+     * dentro do limite o OpenRouter recusa o pedido e o fallback passa para o próximo modelo.
+     */
+    private fun providerExtraBody(limit: LlmPriceLimit): Map<String, Any>? {
+        val maxPrice = buildMap {
+            limit.maxPromptPrice?.let { put("prompt", it) }
+            limit.maxCompletionPrice?.let { put("completion", it) }
+        }
+        return if (maxPrice.isEmpty()) null else mapOf("provider" to mapOf("max_price" to maxPrice))
     }
 
     private fun isRetryable(e: Throwable): Boolean {
