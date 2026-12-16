@@ -44,7 +44,7 @@ Os `create_*.sql` já foram atualizados para `DECIMAL(18,10)`; em banco novo est
 
 Rodar:
 
-1. `src/main/resources/db/migration/create_platform_prompt.sql` (cria `platform_prompt` com o texto inicial; não sobrescreve se já existir)
+1. `src/main/resources/db/migration/create_platform_prompt.sql` com `mysql --default-character-set=utf8mb4` (os dois passos têm acentos) (cria `platform_prompt` com o texto inicial; não sobrescreve se já existir)
 2. Remover do prompt do agente "Resumo da chamada" a frase de abertura, que agora vem da plataforma:
    ```sql
    UPDATE agent SET prompt = 'Escreva um resumo objetivo da conversa contendo: 1) o motivo do contato; 2) os pontos principais discutidos; 3) os encaminhamentos combinados (próximos passos, responsáveis e prazos, se houver). Seja conciso, não invente informações que não estejam na transcrição e não inclua comentários fora do resumo.', version = version + 1, updated_at = NOW(3)

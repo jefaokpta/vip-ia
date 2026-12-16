@@ -18,6 +18,7 @@ class PlatformPromptRepository(private val jdbcTemplate: JdbcTemplate) {
             .firstOrNull()
             .orEmpty()
 
+    /** Upsert da linha 1. `VALUES()` é obsoleto no MySQL 8 mas ainda suportado; o alias de linha não roda no H2 dos testes. */
     fun save(content: String, now: Instant) {
         jdbcTemplate.update(
             """INSERT INTO platform_prompt (id, content, updated_at) VALUES ($ID, ?, ?)
