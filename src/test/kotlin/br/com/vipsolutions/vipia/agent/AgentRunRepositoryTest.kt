@@ -137,10 +137,10 @@ class AgentRunRepositoryTest : IntegrationTest() {
     fun `activeAgentIdsFor ignora agente de outra empresa que virou PRIVATE`() {
         val publico = agent(owner = "999", visibility = AgentVisibility.PUBLIC)
         val privado = agent(owner = "999", visibility = AgentVisibility.PRIVATE)
-        autoRepository.link("100023", publico.id!!, NOW)
-        autoRepository.link("100023", privado.id!!, NOW)
+        autoRepository.link("100023", publico.id!!, CallDirection.BOTH, NOW)
+        autoRepository.link("100023", privado.id!!, CallDirection.BOTH, NOW)
 
-        assertEquals(listOf(publico.id), autoRepository.activeAgentIdsFor("100023"))
+        assertEquals(listOf(publico.id), autoRepository.activeAgentIdsFor("100023", "OUTBOUND"))
     }
 
     @Test
@@ -155,11 +155,11 @@ class AgentRunRepositoryTest : IntegrationTest() {
     fun `activeAgentIdsFor ignora agente inativo`() {
         val ativo = agent(active = true)
         val inativo = agent(active = false)
-        autoRepository.link("100023", ativo.id!!, NOW)
-        autoRepository.link("100023", inativo.id!!, NOW)
-        autoRepository.link("100023", ativo.id!!, NOW)
+        autoRepository.link("100023", ativo.id!!, CallDirection.BOTH, NOW)
+        autoRepository.link("100023", inativo.id!!, CallDirection.BOTH, NOW)
+        autoRepository.link("100023", ativo.id!!, CallDirection.BOTH, NOW)
 
-        assertEquals(listOf(ativo.id), autoRepository.activeAgentIdsFor("100023"))
+        assertEquals(listOf(ativo.id), autoRepository.activeAgentIdsFor("100023", "OUTBOUND"))
         assertTrue(autoRepository.exists("100023", ativo.id!!))
         autoRepository.unlink("100023", ativo.id!!)
         assertTrue(!autoRepository.exists("100023", ativo.id!!))

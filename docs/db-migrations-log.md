@@ -56,3 +56,11 @@ Rodar:
 Rodar:
 
 1. `src/main/resources/db/migration/create_llm_price_limit.sql` (cria `llm_price_limit` com entrada US$ 0,15 e saída US$ 0,40 por milhão de tokens; não sobrescreve se já existir)
+
+## 2026-12-16 — Direção do automático dos agentes
+
+Rodar:
+
+1. `src/main/resources/db/migration/alter_company_agent_auto_direction.sql` (`company_agent_auto.call_direction`: `INBOUND`, `OUTBOUND` ou `BOTH`; vínculos existentes ficam `BOTH`)
+
+O `create_agent.sql` já cria a coluna; em banco novo não rodar este passo (a coluna duplicada dá erro).

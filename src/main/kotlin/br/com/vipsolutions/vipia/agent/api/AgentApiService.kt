@@ -2,6 +2,7 @@ package br.com.vipsolutions.vipia.agent.api
 
 import br.com.vipsolutions.vipia.agent.AgentEntity
 import br.com.vipsolutions.vipia.agent.AgentRepository
+import br.com.vipsolutions.vipia.agent.CallDirection
 import br.com.vipsolutions.vipia.agent.CompanyAgentAutoRepository
 import br.com.vipsolutions.vipia.agent.api.dto.AgentRequest
 import br.com.vipsolutions.vipia.agent.api.dto.AgentResponse
@@ -26,13 +27,13 @@ class AgentApiService(
 ) {
 
     fun list(user: UserPrincipal): List<AgentResponse> {
-        val auto = autoRepository.activeAgentIdsFor(user.companyId).toSet()
-        return repository.findVisibleTo(user.companyId).map { it.toResponse(user, it.id in auto) }
+        val directions = autoRepository.findByCompany(user.companyId).associate { it.agentId to it.callDirection }
+        return repository.findVisibleTo(user.companyId).map { it.toResponse(user, directions[it.id]) }
     }
 
     fun get(user: UserPrincipal, id: Long): AgentResponse {
         val agent = visibleOrNotFound(user, id)
-        return agent.toResponse(user, autoRepository.exists(user.companyId, id))
+        return agent.toResponse(user, autoRepository.directionOf(user.companyId, id))
     }
 
     @Transactional
@@ -55,7 +56,7 @@ class AgentApiService(
                 updatedAt = now,
             )
         )
-        return saved.toResponse(user, autoEnabled = false)
+        return saved.toResponse(user, autoDirection = null)
     }
 
     /** `version` só sobe quando muda o que afeta o resultado: prompt, tipo, labels ou schema. */
@@ -81,7 +82,7 @@ class AgentApiService(
                 updatedAt = Instant.now(clock),
             )
         )
-        return saved.toResponse(user, autoRepository.exists(user.companyId, id))
+        return saved.toResponse(user, autoRepository.directionOf(user.companyId, id))
     }
 
     /** Exclusão lógica: `active = false`. */
@@ -92,9 +93,11 @@ class AgentApiService(
     }
 
     @Transactional
-    fun enableAuto(user: UserPrincipal, id: Long) {
+    fun enableAuto(user: UserPrincipal, id: Long, direction: CallDirection) {
         visibleOrNotFound(user, id)
-        autoRepository.link(user.companyId, id, Instant.now(clock))
+        if (autoRepository.updateDirection(user.companyId, id, direction) == 0) {
+            autoRepository.link(user.companyId, id, direction, Instant.now(clock))
+        }
     }
 
     @Transactional
@@ -135,7 +138,7 @@ class AgentApiService(
         }
     }
 
-    private fun AgentEntity.toResponse(user: UserPrincipal, autoEnabled: Boolean) = AgentResponse(
+    private fun AgentEntity.toResponse(user: UserPrincipal, autoDirection: CallDirection?) = AgentResponse(
         id = id!!,
         name = name,
         description = description,
@@ -148,7 +151,8 @@ class AgentApiService(
         active = active,
         platform = ownerCompanyId == null,
         editable = if (ownerCompanyId == null) user.isSaasAdmin() else ownerCompanyId == user.companyId,
-        autoEnabled = autoEnabled,
+        autoEnabled = autoDirection != null,
+        autoDirection = autoDirection,
     )
 
     private fun UserPrincipal.isSaasAdmin() = "ROLE_SAAS_ADMIN" in roles

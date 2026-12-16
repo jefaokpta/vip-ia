@@ -13,5 +13,6 @@ data class CompanyAgentAutoEntity(
     @Id
     val companyId: String,
     val agentId: Long,
+    val callDirection: CallDirection,
     val createdAt: Instant,
 )

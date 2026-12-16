@@ -221,4 +221,42 @@ class AgentControllerTest : IntegrationTest() {
     fun `token invalido retorna 401`() {
         mockMvc.perform(get("/agents").header("Authorization", "Bearer token-invalido")).andExpect(status().isUnauthorized)
     }
+
+    @Test
+    fun `auto com direcao e troca de direcao`() {
+        val platform = agent(owner = null)
+        val url = "/agents/${platform.id}/auto"
+        mockMvc.perform(get("/agents/${platform.id}").header("Authorization", user()))
+            .andExpect(jsonPath("$.autoDirection").doesNotExist())
+
+        mockMvc.perform(
+            put(url).header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content("""{"direction":"INBOUND"}""")
+        ).andExpect(status().isNoContent)
+        mockMvc.perform(get("/agents").header("Authorization", user()))
+            .andExpect(jsonPath("$[0].autoEnabled").value(true))
+            .andExpect(jsonPath("$[0].autoDirection").value("INBOUND"))
+
+        mockMvc.perform(
+            put(url).header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content("""{"direction":"OUTBOUND"}""")
+        ).andExpect(status().isNoContent)
+        mockMvc.perform(get("/agents/${platform.id}").header("Authorization", user()))
+            .andExpect(jsonPath("$.autoDirection").value("OUTBOUND"))
+    }
+
+    @Test
+    fun `auto sem corpo liga para ambas as direcoes`() {
+        val platform = agent(owner = null)
+        mockMvc.perform(put("/agents/${platform.id}/auto").header("Authorization", admin())).andExpect(status().isNoContent)
+        mockMvc.perform(get("/agents/${platform.id}").header("Authorization", user()))
+            .andExpect(jsonPath("$.autoDirection").value("BOTH"))
+    }
+
+    @Test
+    fun `direcao invalida retorna 400`() {
+        val platform = agent(owner = null)
+        mockMvc.perform(
+            put("/agents/${platform.id}/auto").header("Authorization", admin())
+                .contentType(MediaType.APPLICATION_JSON).content("""{"direction":"SIDEWAYS"}""")
+        ).andExpect(status().isBadRequest)
+    }
 }

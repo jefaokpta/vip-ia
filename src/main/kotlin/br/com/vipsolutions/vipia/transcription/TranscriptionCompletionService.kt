@@ -25,6 +25,6 @@ class TranscriptionCompletionService(
             result.providerTranscriptionId, result.rawResponse, result.transcript, now,
         )
         usageService.recordTranscription(task.companyId, id, result.audioSeconds, result.model, now)
-        agentRunService.enqueueAutoRuns(task.companyId, id, now)
+        agentRunService.enqueueAutoRuns(task.companyId, id, task.userfield, now)
     }
 }

@@ -31,6 +31,7 @@ CREATE TABLE company_agent_auto
 (
     company_id VARCHAR(255)    NOT NULL,
     agent_id   BIGINT UNSIGNED NOT NULL,
+    call_direction VARCHAR(10) NOT NULL DEFAULT 'BOTH',
     created_at DATETIME(3)     NOT NULL,
     PRIMARY KEY (company_id, agent_id)
 );

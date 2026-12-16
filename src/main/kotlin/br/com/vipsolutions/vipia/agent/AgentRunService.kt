@@ -12,9 +12,12 @@ class AgentRunService(
     private val autoRepository: CompanyAgentAutoRepository,
 ) {
 
-    /** Cria um run PENDING (trigger AUTO) por agente ativo vinculado à empresa. Retorna quantos foram criados. */
-    fun enqueueAutoRuns(companyId: String, transcriptionId: Long, now: Instant): Int {
-        val agentIds = autoRepository.activeAgentIdsFor(companyId)
+    /**
+     * Cria um run PENDING (trigger AUTO) por agente ativo vinculado à empresa para a direção da chamada
+     * (`userfield` INBOUND/OUTBOUND). Retorna quantos foram criados.
+     */
+    fun enqueueAutoRuns(companyId: String, transcriptionId: Long, userfield: String, now: Instant): Int {
+        val agentIds = autoRepository.activeAgentIdsFor(companyId, userfield)
         if (agentIds.isEmpty()) return 0
         val agents = agentRepository.findAllById(agentIds)
         agents.forEach { agent ->

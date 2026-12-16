@@ -31,10 +31,10 @@ class AgentRunServiceTest : IntegrationTest() {
     fun `cria um run por agente vinculado e ativo`() {
         val a1 = agent(version = 3)
         val a2 = agent()
-        autoRepository.link("100023", a1.id!!, NOW)
-        autoRepository.link("100023", a2.id!!, NOW)
+        autoRepository.link("100023", a1.id!!, CallDirection.BOTH, NOW)
+        autoRepository.link("100023", a2.id!!, CallDirection.BOTH, NOW)
 
-        assertEquals(2, service.enqueueAutoRuns("100023", 10, NOW))
+        assertEquals(2, service.enqueueAutoRuns("100023", 10, "OUTBOUND", NOW))
 
         val runs = runRepository.findByTranscriptionIds(listOf(10))
         assertEquals(setOf(a1.id, a2.id), runs.map { it.agentId }.toSet())
@@ -49,7 +49,7 @@ class AgentRunServiceTest : IntegrationTest() {
 
     @Test
     fun `empresa sem vinculo nao cria run`() {
-        assertEquals(0, service.enqueueAutoRuns("100023", 10, NOW))
+        assertEquals(0, service.enqueueAutoRuns("100023", 10, "OUTBOUND", NOW))
         assertEquals(0, runRepository.findByTranscriptionIds(listOf(10)).size)
     }
 
@@ -61,23 +61,23 @@ class AgentRunServiceTest : IntegrationTest() {
                 visibility = AgentVisibility.PRIVATE, active = true, createdAt = NOW, updatedAt = NOW,
             )
         )
-        autoRepository.link("100023", outro.id!!, NOW)
+        autoRepository.link("100023", outro.id!!, CallDirection.BOTH, NOW)
 
-        assertEquals(0, service.enqueueAutoRuns("100023", 10, NOW))
+        assertEquals(0, service.enqueueAutoRuns("100023", 10, "OUTBOUND", NOW))
     }
 
     @Test
     fun `agente inativo nao gera run`() {
         val inativo = agent(active = false)
-        autoRepository.link("100023", inativo.id!!, NOW)
+        autoRepository.link("100023", inativo.id!!, CallDirection.BOTH, NOW)
 
-        assertEquals(0, service.enqueueAutoRuns("100023", 10, NOW))
+        assertEquals(0, service.enqueueAutoRuns("100023", 10, "OUTBOUND", NOW))
     }
 
     @Test
     fun `conclusao da transcricao cria agent_run PENDING`() {
         val a = agent()
-        autoRepository.link("100023", a.id!!, NOW)
+        autoRepository.link("100023", a.id!!, CallDirection.BOTH, NOW)
         val task = transcriptionRepository.save(Fixtures.task())
 
         completionService.complete(task, FakeTranscriptionProvider.sampleResult())
@@ -85,5 +85,32 @@ class AgentRunServiceTest : IntegrationTest() {
         val run = runRepository.findByTranscriptionIds(listOf(task.id!!)).single()
         assertEquals(a.id, run.agentId)
         assertEquals(TranscriptionStatus.PENDING, run.status)
+    }
+
+    @Test
+    fun `agente so de entrada nao roda em chamada de saida`() {
+        val entrada = agent()
+        val saida = agent()
+        val ambas = agent()
+        autoRepository.link("100023", entrada.id!!, CallDirection.INBOUND, NOW)
+        autoRepository.link("100023", saida.id!!, CallDirection.OUTBOUND, NOW)
+        autoRepository.link("100023", ambas.id!!, CallDirection.BOTH, NOW)
+
+        assertEquals(2, service.enqueueAutoRuns("100023", 10, "OUTBOUND", NOW))
+        assertEquals(setOf(saida.id, ambas.id), runRepository.findByTranscriptionIds(listOf(10)).map { it.agentId }.toSet())
+
+        assertEquals(2, service.enqueueAutoRuns("100023", 11, "INBOUND", NOW))
+        assertEquals(setOf(entrada.id, ambas.id), runRepository.findByTranscriptionIds(listOf(11)).map { it.agentId }.toSet())
+    }
+
+    @Test
+    fun `conclusao da transcricao respeita a direcao da chamada`() {
+        val entrada = agent()
+        autoRepository.link("100023", entrada.id!!, CallDirection.INBOUND, NOW)
+        val task = transcriptionRepository.save(Fixtures.task().copy(userfield = "OUTBOUND"))
+
+        completionService.complete(task, FakeTranscriptionProvider.sampleResult())
+
+        assertEquals(0, runRepository.findByTranscriptionIds(listOf(task.id!!)).size)
     }
 }

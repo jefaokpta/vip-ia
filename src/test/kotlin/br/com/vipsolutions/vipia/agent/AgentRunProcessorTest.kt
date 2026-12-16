@@ -202,7 +202,7 @@ class AgentRunProcessorTest : IntegrationTest() {
                 visibility = AgentVisibility.PRIVATE, active = true, createdAt = NOW, updatedAt = NOW,
             )
         )
-        autoRepository.link("100023", outro.id!!, NOW)
+        autoRepository.link("100023", outro.id!!, CallDirection.BOTH, NOW)
         val run = run(outro, transcription(), trigger = AgentRunTrigger.AUTO)
 
         processor.processDueTasks()
@@ -242,7 +242,7 @@ class AgentRunProcessorTest : IntegrationTest() {
     @Test
     fun `run AUTO com vinculo e executado`() {
         val agent = agent()
-        autoRepository.link("100023", agent.id!!, NOW)
+        autoRepository.link("100023", agent.id!!, CallDirection.BOTH, NOW)
         val run = run(agent, transcription(), trigger = AgentRunTrigger.AUTO)
         every { executor.execute(any(), any(), any(), any(), any()) } returns okResult
 

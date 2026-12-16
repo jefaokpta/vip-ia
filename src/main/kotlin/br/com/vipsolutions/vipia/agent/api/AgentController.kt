@@ -1,6 +1,7 @@
 package br.com.vipsolutions.vipia.agent.api
 
 import br.com.vipsolutions.vipia.agent.api.dto.AgentRequest
+import br.com.vipsolutions.vipia.agent.api.dto.AutoRequest
 import br.com.vipsolutions.vipia.agent.api.dto.AgentResponse
 import br.com.vipsolutions.vipia.auth.UserPrincipal
 import org.springframework.http.HttpStatus
@@ -53,7 +54,11 @@ class AgentController(private val service: AgentApiService) {
     @PutMapping("/{id}/auto")
     @PreAuthorize(ADMIN)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    fun enableAuto(@AuthenticationPrincipal user: UserPrincipal, @PathVariable id: Long) = service.enableAuto(user, id)
+    fun enableAuto(
+        @AuthenticationPrincipal user: UserPrincipal,
+        @PathVariable id: Long,
+        @RequestBody(required = false) request: AutoRequest?,
+    ) = service.enableAuto(user, id, (request ?: AutoRequest()).direction)
 
     @DeleteMapping("/{id}/auto")
     @PreAuthorize(ADMIN)
