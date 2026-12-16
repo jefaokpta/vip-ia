@@ -34,7 +34,7 @@ class SecurityConfig(private val filterToken: FilterToken) {
         .addFilterBefore(filterToken, UsernamePasswordAuthenticationFilter::class.java)
         .build()
 
-    /** CORS só para a API usada pelo frontend; actuator e /internal não são chamados do navegador. */
+    /** CORS só para a API usada pelo frontend (inclui as telas SAAS de IA em /internal); actuator fica de fora. */
     @Bean
     fun corsConfigurationSource(): CorsConfigurationSource {
         val config = CorsConfiguration().apply {
@@ -45,6 +45,8 @@ class SecurityConfig(private val filterToken: FilterToken) {
         return UrlBasedCorsConfigurationSource().apply {
             registerCorsConfiguration("/transcriptions/**", config)
             registerCorsConfiguration("/agents/**", config)
+            registerCorsConfiguration("/internal/platform-prompt", config)
+            registerCorsConfiguration("/internal/llm-models", config)
         }
     }
 }

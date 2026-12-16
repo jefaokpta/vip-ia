@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
@@ -58,5 +60,18 @@ class PlatformPromptControllerTest : IntegrationTest() {
     fun `sem token retorna 401`() {
         mockMvc.perform(get("/internal/platform-prompt")).andExpect(status().isUnauthorized)
         putPrompt("""{"content":"x"}""", auth = null).andExpect(status().isUnauthorized)
+    }
+
+    @Test
+    fun `preflight CORS liberado para platform-prompt e llm-models`() {
+        listOf("/internal/platform-prompt", "/internal/llm-models").forEach { path ->
+            mockMvc.perform(
+                options(path)
+                    .header("Origin", "http://localhost:4200")
+                    .header("Access-Control-Request-Method", "PUT")
+            )
+                .andExpect(status().isOk)
+                .andExpect(header().string("Access-Control-Allow-Origin", "*"))
+        }
     }
 }
