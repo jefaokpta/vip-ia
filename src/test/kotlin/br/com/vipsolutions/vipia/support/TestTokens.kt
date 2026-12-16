@@ -16,6 +16,7 @@ object TestTokens {
         issuer: String = "VIP API",
         expiresAt: Instant = Instant.now().plusSeconds(300),
         managingCompany: Map<String, Any>? = null,
+        modules: List<String> = emptyList(),
     ): String {
         val builder = JWT.create()
             .withIssuer(issuer)
@@ -26,6 +27,7 @@ object TestTokens {
             .withClaim("tenantId", 1L)
             .withClaim("isPasswordCreated", true)
             .withClaim("roles", roles)
+            .withClaim("modules", modules)
             .withExpiresAt(expiresAt)
         managingCompany?.let { builder.withClaim("managingCompany", it) }
         return builder.sign(Algorithm.HMAC512(secret))
@@ -34,5 +36,6 @@ object TestTokens {
     fun bearer(
         companyId: String = "100023",
         roles: List<String> = listOf("ROLE_COMPANY_USER"),
-    ): String = "Bearer ${token(companyId = companyId, roles = roles)}"
+        modules: List<String> = emptyList(),
+    ): String = "Bearer ${token(companyId = companyId, roles = roles, modules = modules)}"
 }

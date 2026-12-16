@@ -33,6 +33,9 @@ class AgentControllerTest : IntegrationTest() {
     private fun admin(companyId: String = "A") = TestTokens.bearer(companyId, listOf("ROLE_COMPANY_ADMIN"))
     private fun saasAdmin() = TestTokens.bearer("A", listOf("ROLE_SAAS_ADMIN"))
     private fun user(companyId: String = "A") = TestTokens.bearer(companyId, listOf("ROLE_COMPANY_USER"))
+    private val supervisorRoles = listOf("ROLE_COMPANY_USER", "ROLE_COMPANY_SUPERVISOR")
+    private fun supervisorIa(companyId: String = "A") = TestTokens.bearer(companyId, supervisorRoles, listOf("IA"))
+    private fun supervisor(companyId: String = "A") = TestTokens.bearer(companyId, supervisorRoles, listOf("PABX"))
 
     private fun agent(
         owner: String? = "A",
@@ -65,7 +68,7 @@ class AgentControllerTest : IntegrationTest() {
         agent(owner = "B", name = "publicaB", visibility = AgentVisibility.PUBLIC)
         agent(owner = "B", name = "privadaB")
 
-        mockMvc.perform(get("/agents").header("Authorization", user("A")))
+        mockMvc.perform(get("/agents").header("Authorization", admin("A")))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$", hasSize<Any>(3)))
             .andExpect(jsonPath("$[?(@.name=='privadaB')]", hasSize<Any>(0)))
@@ -77,7 +80,7 @@ class AgentControllerTest : IntegrationTest() {
     @Test
     fun `resposta nao contem campo model nem cost`() {
         val saved = agent()
-        mockMvc.perform(get("/agents/${saved.id}").header("Authorization", user()))
+        mockMvc.perform(get("/agents/${saved.id}").header("Authorization", admin()))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.name").value("Agente"))
             .andExpect(jsonPath("$.model").doesNotExist())
@@ -139,7 +142,7 @@ class AgentControllerTest : IntegrationTest() {
         putAgent(priv.id!!, body(), admin("B")).andExpect(status().isNotFound)
         mockMvc.perform(delete("/agents/${priv.id}").header("Authorization", admin("B"))).andExpect(status().isNotFound)
         mockMvc.perform(put("/agents/${priv.id}/auto").header("Authorization", admin("B"))).andExpect(status().isNotFound)
-        mockMvc.perform(get("/agents/${priv.id}").header("Authorization", user("B"))).andExpect(status().isNotFound)
+        mockMvc.perform(get("/agents/${priv.id}").header("Authorization", admin("B"))).andExpect(status().isNotFound)
     }
 
     @Test
@@ -154,10 +157,10 @@ class AgentControllerTest : IntegrationTest() {
     fun `COMPANY_ADMIN liga e desliga auto do agente de plataforma`() {
         val platform = agent(owner = null)
         mockMvc.perform(put("/agents/${platform.id}/auto").header("Authorization", admin())).andExpect(status().isNoContent)
-        mockMvc.perform(get("/agents/${platform.id}").header("Authorization", user()))
+        mockMvc.perform(get("/agents/${platform.id}").header("Authorization", admin()))
             .andExpect(jsonPath("$.autoEnabled").value(true))
         mockMvc.perform(delete("/agents/${platform.id}/auto").header("Authorization", admin())).andExpect(status().isNoContent)
-        mockMvc.perform(get("/agents/${platform.id}").header("Authorization", user()))
+        mockMvc.perform(get("/agents/${platform.id}").header("Authorization", admin()))
             .andExpect(jsonPath("$.autoEnabled").value(false))
     }
 
@@ -187,7 +190,7 @@ class AgentControllerTest : IntegrationTest() {
         val saved = agent()
         mockMvc.perform(delete("/agents/${saved.id}").header("Authorization", admin())).andExpect(status().isNoContent)
         assertFalse(repository.findById(saved.id!!).get().active)
-        mockMvc.perform(get("/agents").header("Authorization", user())).andExpect(jsonPath("$", hasSize<Any>(0)))
+        mockMvc.perform(get("/agents").header("Authorization", admin())).andExpect(jsonPath("$", hasSize<Any>(0)))
         putAgent(saved.id!!, body(name = "Agente", prompt = "prompt"), admin()).andExpect(status().isOk)
             .andExpect(jsonPath("$.active").value(true)).andExpect(jsonPath("$.version").value(1))
     }
@@ -226,20 +229,20 @@ class AgentControllerTest : IntegrationTest() {
     fun `auto com direcao e troca de direcao`() {
         val platform = agent(owner = null)
         val url = "/agents/${platform.id}/auto"
-        mockMvc.perform(get("/agents/${platform.id}").header("Authorization", user()))
+        mockMvc.perform(get("/agents/${platform.id}").header("Authorization", admin()))
             .andExpect(jsonPath("$.autoDirection").doesNotExist())
 
         mockMvc.perform(
             put(url).header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content("""{"direction":"INBOUND"}""")
         ).andExpect(status().isNoContent)
-        mockMvc.perform(get("/agents").header("Authorization", user()))
+        mockMvc.perform(get("/agents").header("Authorization", admin()))
             .andExpect(jsonPath("$[0].autoEnabled").value(true))
             .andExpect(jsonPath("$[0].autoDirection").value("INBOUND"))
 
         mockMvc.perform(
             put(url).header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON).content("""{"direction":"OUTBOUND"}""")
         ).andExpect(status().isNoContent)
-        mockMvc.perform(get("/agents/${platform.id}").header("Authorization", user()))
+        mockMvc.perform(get("/agents/${platform.id}").header("Authorization", admin()))
             .andExpect(jsonPath("$.autoDirection").value("OUTBOUND"))
     }
 
@@ -247,7 +250,7 @@ class AgentControllerTest : IntegrationTest() {
     fun `auto sem corpo liga para ambas as direcoes`() {
         val platform = agent(owner = null)
         mockMvc.perform(put("/agents/${platform.id}/auto").header("Authorization", admin())).andExpect(status().isNoContent)
-        mockMvc.perform(get("/agents/${platform.id}").header("Authorization", user()))
+        mockMvc.perform(get("/agents/${platform.id}").header("Authorization", admin()))
             .andExpect(jsonPath("$.autoDirection").value("BOTH"))
     }
 
@@ -258,5 +261,35 @@ class AgentControllerTest : IntegrationTest() {
             put("/agents/${platform.id}/auto").header("Authorization", admin())
                 .contentType(MediaType.APPLICATION_JSON).content("""{"direction":"SIDEWAYS"}""")
         ).andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `supervisor com modulo IA ve agentes privados da empresa e publicos de outras`() {
+        val privado = agent(owner = "A", name = "Privado")
+        val publico = agent(owner = "B", name = "Publico", visibility = AgentVisibility.PUBLIC)
+        agent(owner = "B", name = "Alheio")
+        mockMvc.perform(get("/agents").header("Authorization", supervisorIa()))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$", hasSize<Any>(2)))
+        mockMvc.perform(get("/agents/${privado.id}").header("Authorization", supervisorIa())).andExpect(status().isOk)
+        mockMvc.perform(get("/agents/${publico.id}").header("Authorization", supervisorIa()))
+            .andExpect(status().isOk).andExpect(jsonPath("$.editable").value(false))
+    }
+
+    @Test
+    fun `supervisor com modulo IA nao altera agentes`() {
+        val privado = agent(owner = "A")
+        putAgent(privado.id!!, body(name = "X", prompt = "p"), supervisorIa()).andExpect(status().isForbidden)
+        mockMvc.perform(delete("/agents/${privado.id}").header("Authorization", supervisorIa())).andExpect(status().isForbidden)
+        mockMvc.perform(put("/agents/${privado.id}/auto").header("Authorization", supervisorIa())).andExpect(status().isForbidden)
+    }
+
+    @Test
+    fun `sem modulo IA ou abaixo de supervisor nao le agentes`() {
+        val privado = agent(owner = "A")
+        mockMvc.perform(get("/agents").header("Authorization", supervisor())).andExpect(status().isForbidden)
+        mockMvc.perform(get("/agents/${privado.id}").header("Authorization", supervisor())).andExpect(status().isForbidden)
+        val userIa = TestTokens.bearer("A", listOf("ROLE_COMPANY_USER"), listOf("IA"))
+        mockMvc.perform(get("/agents").header("Authorization", userIa)).andExpect(status().isForbidden)
     }
 }

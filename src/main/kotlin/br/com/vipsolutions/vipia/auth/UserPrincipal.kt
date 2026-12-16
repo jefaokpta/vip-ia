@@ -14,6 +14,8 @@ data class UserPrincipal(
     val tenantId: Long,
     val roles: List<String>,
     val managingCompany: Map<String, Any>? = null,
+    /** Módulos efetivos do usuário (PABX, IA, ...); o manager já cruza com os serviços da empresa. */
+    val modules: List<String> = emptyList(),
 ) {
 
     constructor(decodedJWT: DecodedJWT) : this(
@@ -24,5 +26,6 @@ data class UserPrincipal(
         tenantId = decodedJWT.getClaim("tenantId").asLong(),
         roles = decodedJWT.getClaim("roles").asList(String::class.java),
         managingCompany = decodedJWT.getClaim("managingCompany").let { if (it.isMissing || it.isNull) null else it.asMap() },
+        modules = decodedJWT.getClaim("modules").asList(String::class.java).orEmpty(),
     )
 }
