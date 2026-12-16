@@ -20,18 +20,24 @@ class UsageServiceTest {
     /** Valores conferidos no painel da ElevenLabs em 2026-12-14 (US$ 0,0033 e US$ 0,00075). */
     @Test
     fun `custo bate com a cobranca real da ElevenLabs`() {
-        assertEquals(BigDecimal("0.003271"), service.transcriptionCost(58.88))
-        assertEquals(BigDecimal("0.000734"), service.transcriptionCost(13.22))
+        assertEquals(BigDecimal("0.0032711111"), service.transcriptionCost(58.88))
+        assertEquals(BigDecimal("0.0007344444"), service.transcriptionCost(13.22))
     }
 
     @Test
     fun `uma hora de audio custa a tarifa cheia`() {
-        assertEquals(BigDecimal("0.200000"), service.transcriptionCost(3600.0))
+        assertEquals(BigDecimal("0.2000000000"), service.transcriptionCost(3600.0))
+    }
+
+    @Test
+    fun `audio curto nao arredonda para um milionesimo`() {
+        // 0,02 s × US$ 0,20/h ÷ 3600 = 0,0000011111 (com 6 casas virava 0,000001)
+        assertEquals(BigDecimal("0.0000011111"), service.transcriptionCost(0.02))
     }
 
     @Test
     fun `audio vazio custa zero`() {
-        assertEquals(BigDecimal("0.000000"), service.transcriptionCost(0.0))
+        assertEquals(BigDecimal("0.0000000000"), service.transcriptionCost(0.0))
     }
 
     @Test

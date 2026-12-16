@@ -14,7 +14,7 @@ class UsageService(
 
     /**
      * Controle interno de consumo; não é base de faturamento (a IA é vendida por assinatura).
-     * `cost` = `audioSeconds` × `elevenlabs.cost-per-hour` / 3600, em USD com 6 casas.
+     * `cost` = `audioSeconds` × `elevenlabs.cost-per-hour` / 3600, em USD com 10 casas (mesma escala da coluna `cost`, DECIMAL(18,10)).
      */
     fun recordTranscription(companyId: String, transcriptionId: Long, audioSeconds: Double, model: String, now: Instant) {
         repository.save(
@@ -54,9 +54,11 @@ class UsageService(
     fun transcriptionCost(audioSeconds: Double): BigDecimal =
         BigDecimal.valueOf(audioSeconds)
             .multiply(elevenLabsProperties.costPerHour)
-            .divide(SECONDS_PER_HOUR, 6, RoundingMode.HALF_UP)
+            .divide(SECONDS_PER_HOUR, COST_SCALE, RoundingMode.HALF_UP)
 
     private companion object {
         val SECONDS_PER_HOUR: BigDecimal = BigDecimal.valueOf(3600)
+        /** Casas decimais do custo; igual à escala de `usage_record.cost` para não truncar ao gravar. */
+        const val COST_SCALE = 10
     }
 }

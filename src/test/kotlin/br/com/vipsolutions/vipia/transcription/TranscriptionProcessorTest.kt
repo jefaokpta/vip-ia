@@ -68,8 +68,8 @@ class TranscriptionProcessorTest : IntegrationTest() {
         assertEquals(UsageProvider.ELEVENLABS, usage.provider)
         assertEquals(42.5, usage.audioSeconds)
         assertEquals("100023", usage.companyId)
-        // 42,5 s × US$ 0,20/h ÷ 3600 = 0,002361
-        assertEquals(0, java.math.BigDecimal("0.002361").compareTo(usage.cost))
+        // 42,5 s × US$ 0,20/h ÷ 3600 = 0,0023611111
+        assertEquals(0, java.math.BigDecimal("0.0023611111").compareTo(usage.cost))
     }
 
     @Test
