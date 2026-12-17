@@ -70,3 +70,9 @@ O `create_agent.sql` já cria a coluna; em banco novo não rodar este passo (a c
 Rodar (com `--default-character-set=utf8mb4`, por causa do texto do prompt):
 
 1. `src/main/resources/db/migration/create_proactive_agent.sql` (colunas `kind`, `source_agent_id`, `schedule_hours`, `schedule_days` em `agent`; tabela `proactive_run`; linha 2 de `platform_prompt` com o system prompt dos proativos)
+
+## 2026-12-17 — Identificação dos locutores
+
+Rodar (com `--default-character-set=utf8mb4`):
+
+1. `src/main/resources/db/migration/alter_transcription_speakers.sql` (colunas `speaker_names`, `speaker_status`, `speaker_status_at` em `transcription`; linha 3 de `platform_prompt` com o prompt de identificação)

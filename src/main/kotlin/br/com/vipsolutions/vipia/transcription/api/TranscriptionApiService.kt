@@ -26,6 +26,7 @@ class TranscriptionApiService(
     private val queryRepository: TranscriptionQueryRepository,
     private val agentRunRepository: AgentRunRepository,
     private val agentRepository: AgentRepository,
+    private val speakerRepository: br.com.vipsolutions.vipia.agent.speaker.SpeakerNamesRepository,
     private val clock: Clock,
 ) {
 
@@ -62,6 +63,7 @@ class TranscriptionApiService(
             .groupBy { it.transcriptionId }
         val agentNames = agentRepository.findAllById(runsByTranscription.values.flatten().map { it.agentId }.toSet())
             .associate { requireNotNull(it.id) to it.name }
+        val namesByTranscription = speakerRepository.namesOf(entities.map { requireNotNull(it.id) })
         return entities.map { entity ->
             val id = requireNotNull(entity.id)
             TranscriptionDetail(
@@ -73,6 +75,7 @@ class TranscriptionApiService(
                 agentRuns = runsByTranscription[id].orEmpty()
                     .map { AgentRunResponse(it, agentNames[it.agentId] ?: "Agente ${it.agentId}") }
                     .sortedWith(compareBy({ it.agentName }, { it.id })),
+                speakerNames = namesByTranscription[id].orEmpty(),
             )
         }
     }

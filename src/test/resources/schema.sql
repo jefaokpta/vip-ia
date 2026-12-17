@@ -23,6 +23,9 @@ CREATE TABLE IF NOT EXISTS transcription
     provider_transcription_id VARCHAR(255),
     transcript          TEXT,
     raw_response        CLOB,
+    speaker_names       TEXT,
+    speaker_status      VARCHAR(20),
+    speaker_status_at   TIMESTAMP(3),
     created_at          TIMESTAMP(3)  NOT NULL,
     updated_at          TIMESTAMP(3)  NOT NULL,
     CONSTRAINT uk_transcription_cdr_record UNIQUE (company_id, cdr_unique_id, record_name)

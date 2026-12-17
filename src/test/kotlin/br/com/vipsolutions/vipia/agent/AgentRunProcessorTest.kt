@@ -40,6 +40,8 @@ class AgentRunProcessorTest : IntegrationTest() {
     @Autowired lateinit var properties: AgentProperties
     @Autowired lateinit var platformPromptRepository: PlatformPromptRepository
     @Autowired lateinit var priceLimitRepository: LlmPriceLimitRepository
+    @Autowired lateinit var speakerRepository: br.com.vipsolutions.vipia.agent.speaker.SpeakerNamesRepository
+    @Autowired lateinit var usageService: br.com.vipsolutions.vipia.usage.UsageService
 
     private val executor = mockk<AgentExecutor>()
     private lateinit var processor: AgentRunProcessor
@@ -57,6 +59,10 @@ class AgentRunProcessorTest : IntegrationTest() {
             executor = executor,
             platformPromptRepository = platformPromptRepository,
             priceLimitRepository = priceLimitRepository,
+            speakerService = br.com.vipsolutions.vipia.agent.speaker.SpeakerIdentificationService(
+                speakerRepository, modelRepository, executor, platformPromptRepository, priceLimitRepository,
+                usageService, Clock.fixed(NOW, ZoneOffset.UTC), Duration.ofMillis(200), Duration.ofMillis(50),
+            ),
             completionService = completionService,
             properties = properties,
             clock = Clock.fixed(NOW, ZoneOffset.UTC),
@@ -329,5 +335,33 @@ class AgentRunProcessorTest : IntegrationTest() {
         processor.processDueTasks()
 
         assertEquals("Resuma a ligacao", runRepository.findById(run.id!!).get().promptSnapshot)
+    }
+
+    @Test
+    fun `agente recebe os nomes identificados no lugar de Pessoa A`() {
+        val agent = agent()
+        run(agent, transcription())
+        platformPromptRepository.save("Identifique", NOW, PlatformPromptRepository.SPEAKERS)
+        every { executor.execute(any(), "Identifique", any(), null, any()) } returns
+            AgentExecutionResult("""{"0": "Alice"}""", "vendor/model-a", 50, 5, BigDecimal("0.00001"))
+        val transcriptSlot = slot<String>()
+        every { executor.execute(any(), any(), capture(transcriptSlot), "Resuma a ligacao", any()) } returns okResult
+
+        processor.processDueTasks()
+
+        assertEquals("Alice: Olá, bom dia.\nPessoa B: Bom dia.\nPessoa B: Pode falar.", transcriptSlot.captured)
+    }
+
+    @Test
+    fun `falha na identificacao nao impede o agente`() {
+        val agent = agent()
+        val run = run(agent, transcription())
+        platformPromptRepository.save("Identifique", NOW, PlatformPromptRepository.SPEAKERS)
+        every { executor.execute(any(), "Identifique", any(), null, any()) } throws AgentExecutionFailedException("x", false)
+        every { executor.execute(any(), any(), any(), "Resuma a ligacao", any()) } returns okResult
+
+        processor.processDueTasks()
+
+        assertEquals(TranscriptionStatus.DONE, runRepository.findById(run.id!!).get().status)
     }
 }

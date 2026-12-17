@@ -71,6 +71,8 @@ data class TranscriptionDetail(
     val model: String?,
     val utterances: List<UtteranceResponse>,
     val agentRuns: List<AgentRunResponse> = emptyList(),
+    /** Nomes inferidos pelo LLM por locutor (0 = Pessoa A); só os identificados. */
+    val speakerNames: Map<Int, String> = emptyMap(),
 )
 
 /** Execução de um agente sobre a transcrição. Não expõe modelo nem custo: são dados internos da plataforma. */

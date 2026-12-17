@@ -24,13 +24,13 @@ class AgentExecutor(private val chatModel: ChatModel) {
 
     private val log = LoggerFactory.getLogger(javaClass)
 
-    fun execute(priceLimit: LlmPriceLimit, platformPrompt: String, transcript: String, agentPrompt: String, models: List<String>): AgentExecutionResult {
+    fun execute(priceLimit: LlmPriceLimit, platformPrompt: String, transcript: String, agentPrompt: String?, models: List<String>): AgentExecutionResult {
         if (models.isEmpty()) throw AgentExecutionFailedException("Nenhum modelo LLM ativo", retryable = true)
         val extraBody = providerExtraBody(priceLimit)
         val messages = listOfNotNull(
             platformPrompt.takeIf { it.isNotBlank() }?.let { SystemMessage(it) },
             UserMessage(transcript),
-            UserMessage(agentPrompt),
+            agentPrompt?.let { UserMessage(it) },
         )
 
         val errors = mutableListOf<String>()

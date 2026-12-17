@@ -2,6 +2,8 @@ package br.com.vipsolutions.vipia.agent
 
 import br.com.vipsolutions.vipia.agent.executor.AgentExecutionFailedException
 import br.com.vipsolutions.vipia.agent.executor.AgentExecutor
+import br.com.vipsolutions.vipia.agent.speaker.SpeakerIdentificationService
+import br.com.vipsolutions.vipia.agent.speaker.speakerLabel
 import br.com.vipsolutions.vipia.transcription.RetryPolicy
 import br.com.vipsolutions.vipia.transcription.turn.TurnService
 import org.slf4j.LoggerFactory
@@ -26,6 +28,7 @@ class AgentRunProcessor(
     private val executor: AgentExecutor,
     private val platformPromptRepository: PlatformPromptRepository,
     private val priceLimitRepository: LlmPriceLimitRepository,
+    private val speakerService: SpeakerIdentificationService,
     private val completionService: AgentRunCompletionService,
     private val properties: AgentProperties,
     private val clock: Clock,
@@ -79,7 +82,9 @@ class AgentRunProcessor(
                 registerFailure(run, "Transcricao sem falas", retryable = false)
                 return
             }
-            val transcript = turns.joinToString("\n") { "${speakerLabel(it.speaker)}: ${it.content}" }
+            // nomes inferidos (uma vez por gravação); sem nome, "Pessoa A"
+            val names = speakerService.namesFor(run.transcriptionId, run.companyId, turns)
+            val transcript = turns.joinToString("\n") { "${names[it.speaker] ?: speakerLabel(it.speaker)}: ${it.content}" }
             val models = modelRepository.findActiveOrdered().map { it.model }
             val platformPrompt = platformPromptRepository.current().trim()
             val result = executor.execute(priceLimitRepository.current(), platformPrompt, transcript, agent.prompt, models)
@@ -108,8 +113,4 @@ class AgentRunProcessor(
             logger.info("agent_run $id >> reagendado para $next: $message")
         }
     }
-
-    /** Mesmo rótulo do frontend (`speakerLabel`): 0..25 -> "Pessoa A".."Pessoa Z"; depois "Pessoa N". */
-    private fun speakerLabel(speaker: Int): String =
-        if (speaker in 0..25) "Pessoa ${'A' + speaker}" else "Pessoa ${speaker + 1}"
 }

@@ -7,7 +7,8 @@ import java.time.Instant
 
 /**
  * System prompts globais da plataforma: linha `PER_CALL` (1), enviada antes da transcrição nos agentes por chamada, e
- * linha `PROACTIVE` (2), enviada antes das respostas do agente de origem nos agentes proativos.
+ * linha `PROACTIVE` (2), enviada antes das respostas do agente de origem nos agentes proativos, e linha `SPEAKERS` (3),
+ * prompt de identificação dos nomes dos locutores.
  * Lido a cada execução para que a troca valha sem reiniciar o serviço.
  */
 @Repository
@@ -33,5 +34,6 @@ class PlatformPromptRepository(private val jdbcTemplate: JdbcTemplate) {
     companion object {
         const val PER_CALL = 1
         const val PROACTIVE = 2
+        const val SPEAKERS = 3
     }
 }

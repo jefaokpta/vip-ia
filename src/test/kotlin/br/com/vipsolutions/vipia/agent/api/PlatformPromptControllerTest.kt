@@ -64,7 +64,7 @@ class PlatformPromptControllerTest : IntegrationTest() {
 
     @Test
     fun `preflight CORS liberado para platform-prompt e llm-models`() {
-        listOf("/internal/platform-prompt", "/internal/platform-prompt/proactive", "/internal/llm-models").forEach { path ->
+        listOf("/internal/platform-prompt", "/internal/platform-prompt/proactive", "/internal/platform-prompt/speakers", "/internal/llm-models").forEach { path ->
             mockMvc.perform(
                 options(path)
                     .header("Origin", "http://localhost:4200")
@@ -90,5 +90,16 @@ class PlatformPromptControllerTest : IntegrationTest() {
         mockMvc.perform(
             get("/internal/platform-prompt/proactive").header("Authorization", TestTokens.bearer(roles = listOf("ROLE_COMPANY_ADMIN")))
         ).andExpect(status().isForbidden)
+    }
+
+    @Test
+    fun `prompt de identificacao dos locutores le e grava a linha 3`() {
+        mockMvc.perform(
+            put("/internal/platform-prompt/speakers").header("Authorization", support())
+                .contentType(MediaType.APPLICATION_JSON).content("""{"content":"Identifique"}""")
+        ).andExpect(status().isOk)
+        mockMvc.perform(get("/internal/platform-prompt/speakers").header("Authorization", support()))
+            .andExpect(jsonPath("$.content").value("Identifique"))
+        assertEquals("Identifique", repository.current(PlatformPromptRepository.SPEAKERS))
     }
 }

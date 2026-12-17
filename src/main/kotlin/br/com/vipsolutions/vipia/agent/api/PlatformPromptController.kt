@@ -36,6 +36,14 @@ class PlatformPromptController(
     fun replaceProactive(@RequestBody request: PlatformPromptDto): PlatformPromptDto =
         save(request, PlatformPromptRepository.PROACTIVE)
 
+    /** Prompt de identificação dos nomes dos locutores (roda antes dos agentes por chamada). */
+    @GetMapping("/speakers")
+    fun getSpeakers(): PlatformPromptDto = PlatformPromptDto(repository.current(PlatformPromptRepository.SPEAKERS))
+
+    @PutMapping("/speakers")
+    fun replaceSpeakers(@RequestBody request: PlatformPromptDto): PlatformPromptDto =
+        save(request, PlatformPromptRepository.SPEAKERS)
+
     private fun save(request: PlatformPromptDto, id: Int): PlatformPromptDto {
         val content = request.content.trim()
         if (content.length > MAX_LENGTH) {

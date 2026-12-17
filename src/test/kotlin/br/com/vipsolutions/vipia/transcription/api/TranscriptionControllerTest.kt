@@ -29,6 +29,9 @@ import java.time.Instant
 
 class TranscriptionControllerTest : IntegrationTest() {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    lateinit var speakerRepository: br.com.vipsolutions.vipia.agent.speaker.SpeakerNamesRepository
+
     @Autowired lateinit var repository: TranscriptionRepository
     @Autowired lateinit var agentRepository: AgentRepository
     @Autowired lateinit var runRepository: AgentRunRepository
@@ -263,5 +266,17 @@ class TranscriptionControllerTest : IntegrationTest() {
     @Test
     fun `sem token retorna 401`() {
         mockMvc.perform(get("/transcriptions")).andExpect(status().isUnauthorized)
+    }
+
+    @Test
+    fun `detalhe traz os nomes identificados dos locutores`() {
+        val id = doneTask("a")
+        val semNomes = doneTask("b")
+        speakerRepository.markDone(id, mapOf(0 to "Alice"), java.time.Instant.now())
+
+        mockMvc.perform(get("/transcriptions/$id").header("Authorization", TestTokens.bearer()))
+            .andExpect(jsonPath("$.speakerNames.0").value("Alice"))
+        mockMvc.perform(get("/transcriptions/$semNomes").header("Authorization", TestTokens.bearer()))
+            .andExpect(jsonPath("$.speakerNames").isEmpty)
     }
 }
