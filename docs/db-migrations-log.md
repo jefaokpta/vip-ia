@@ -64,3 +64,9 @@ Rodar:
 1. `src/main/resources/db/migration/alter_company_agent_auto_direction.sql` (`company_agent_auto.call_direction`: `INBOUND`, `OUTBOUND` ou `BOTH`; vínculos existentes ficam `BOTH`)
 
 O `create_agent.sql` já cria a coluna; em banco novo não rodar este passo (a coluna duplicada dá erro).
+
+## 2026-12-17 — Agentes proativos
+
+Rodar (com `--default-character-set=utf8mb4`, por causa do texto do prompt):
+
+1. `src/main/resources/db/migration/create_proactive_agent.sql` (colunas `kind`, `source_agent_id`, `schedule_hours`, `schedule_days` em `agent`; tabela `proactive_run`; linha 2 de `platform_prompt` com o system prompt dos proativos)

@@ -18,21 +18,21 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
-private const val ADMIN = "hasAnyAuthority('ROLE_COMPANY_ADMIN','ROLE_SAAS_SUPPORT','ROLE_SAAS_ADMIN')"
+internal const val ADMIN = "hasAnyAuthority('ROLE_COMPANY_ADMIN','ROLE_SAAS_SUPPORT','ROLE_SAAS_ADMIN')"
 
 /** Leitura: administradores, ou supervisor (papéis são cumulativos) com o módulo IA. */
-private const val READER = "$ADMIN or (hasAuthority('ROLE_COMPANY_SUPERVISOR') and principal.modules.contains('IA'))"
+internal const val AGENT_READER = "$ADMIN or (hasAuthority('ROLE_COMPANY_SUPERVISOR') and principal.modules.contains('IA'))"
 
 @RestController
 @RequestMapping("/agents")
 class AgentController(private val service: AgentApiService) {
 
     @GetMapping
-    @PreAuthorize(READER)
+    @PreAuthorize(AGENT_READER)
     fun list(@AuthenticationPrincipal user: UserPrincipal): List<AgentResponse> = service.list(user)
 
     @GetMapping("/{id}")
-    @PreAuthorize(READER)
+    @PreAuthorize(AGENT_READER)
     fun get(@AuthenticationPrincipal user: UserPrincipal, @PathVariable id: Long): AgentResponse = service.get(user, id)
 
     @PostMapping
