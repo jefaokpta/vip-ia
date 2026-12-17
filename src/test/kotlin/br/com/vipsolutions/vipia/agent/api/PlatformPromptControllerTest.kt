@@ -64,7 +64,7 @@ class PlatformPromptControllerTest : IntegrationTest() {
 
     @Test
     fun `preflight CORS liberado para platform-prompt e llm-models`() {
-        listOf("/internal/platform-prompt", "/internal/llm-models").forEach { path ->
+        listOf("/internal/platform-prompt", "/internal/platform-prompt/proactive", "/internal/llm-models").forEach { path ->
             mockMvc.perform(
                 options(path)
                     .header("Origin", "http://localhost:4200")
@@ -73,5 +73,22 @@ class PlatformPromptControllerTest : IntegrationTest() {
                 .andExpect(status().isOk)
                 .andExpect(header().string("Access-Control-Allow-Origin", "*"))
         }
+    }
+
+    @Test
+    fun `prompt dos proativos e independente do prompt por chamada`() {
+        repository.save("Prompt por chamada", java.time.Instant.parse("2026-12-17T10:00:00Z"))
+        mockMvc.perform(
+            put("/internal/platform-prompt/proactive").header("Authorization", support())
+                .contentType(MediaType.APPLICATION_JSON).content("""{"content":"  Prompt proativo  "}""")
+        ).andExpect(status().isOk).andExpect(jsonPath("$.content").value("Prompt proativo"))
+
+        mockMvc.perform(get("/internal/platform-prompt/proactive").header("Authorization", support()))
+            .andExpect(jsonPath("$.content").value("Prompt proativo"))
+        assertEquals("Prompt por chamada", repository.current())
+        assertEquals("Prompt proativo", repository.current(PlatformPromptRepository.PROACTIVE))
+        mockMvc.perform(
+            get("/internal/platform-prompt/proactive").header("Authorization", TestTokens.bearer(roles = listOf("ROLE_COMPANY_ADMIN")))
+        ).andExpect(status().isForbidden)
     }
 }

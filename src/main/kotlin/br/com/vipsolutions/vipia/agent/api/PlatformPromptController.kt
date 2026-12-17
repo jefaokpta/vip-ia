@@ -26,12 +26,22 @@ class PlatformPromptController(
     fun get(): PlatformPromptDto = PlatformPromptDto(repository.current())
 
     @PutMapping
-    fun replace(@RequestBody request: PlatformPromptDto): PlatformPromptDto {
+    fun replace(@RequestBody request: PlatformPromptDto): PlatformPromptDto = save(request, PlatformPromptRepository.PER_CALL)
+
+    /** System prompt dos agentes proativos (recebem respostas de outro agente, não transcrição). */
+    @GetMapping("/proactive")
+    fun getProactive(): PlatformPromptDto = PlatformPromptDto(repository.current(PlatformPromptRepository.PROACTIVE))
+
+    @PutMapping("/proactive")
+    fun replaceProactive(@RequestBody request: PlatformPromptDto): PlatformPromptDto =
+        save(request, PlatformPromptRepository.PROACTIVE)
+
+    private fun save(request: PlatformPromptDto, id: Int): PlatformPromptDto {
         val content = request.content.trim()
         if (content.length > MAX_LENGTH) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "content excede $MAX_LENGTH caracteres")
         }
-        repository.save(content, Instant.now(clock))
+        repository.save(content, Instant.now(clock), id)
         return PlatformPromptDto(content)
     }
 
