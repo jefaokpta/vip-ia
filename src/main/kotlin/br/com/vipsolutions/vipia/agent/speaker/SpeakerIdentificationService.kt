@@ -49,7 +49,8 @@ class SpeakerIdentificationService(
     fun namesFor(transcriptionId: Long, companyId: String, turns: List<Turn>): Map<Int, String> {
         val prompt = platformPromptRepository.current(PlatformPromptRepository.SPEAKERS).trim()
         if (prompt.isEmpty() || turns.isEmpty()) return emptyMap()
-        if (repository.claim(transcriptionId, clock.instant()) == 1) return identify(transcriptionId, companyId, turns, prompt)
+        val now = clock.instant()
+        if (repository.claim(transcriptionId, now, now.minus(STALE)) == 1) return identify(transcriptionId, companyId, turns, prompt)
         return awaitOther(transcriptionId)
     }
 

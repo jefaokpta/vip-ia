@@ -30,4 +30,10 @@ class SpeakerNamesParserTest {
         assertNull(SpeakerNamesParser.parse("{quebrado", setOf(0)))
         assertNull(SpeakerNamesParser.parse("[\"Alice\"]", setOf(0)))
     }
+
+    @Test
+    fun `le so o primeiro objeto mesmo com texto ou outro objeto depois`() {
+        assertEquals(mapOf(0 to "Ana"), SpeakerNamesParser.parse("""{"0": "Ana"} e depois {"1": null}""", setOf(0, 1)))
+        assertEquals(mapOf(0 to "Ana {x}"), SpeakerNamesParser.parse("""{"0": "Ana {x}"} obs: chaves } soltas""", setOf(0)))
+    }
 }

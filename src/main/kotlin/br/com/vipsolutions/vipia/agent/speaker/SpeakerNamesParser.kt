@@ -11,8 +11,8 @@ object SpeakerNamesParser {
     /** Mapa locutor -> nome só com locutores existentes e nomes válidos; `null` quando não há JSON de objeto. */
     fun parse(text: String, speakers: Set<Int>): Map<Int, String>? {
         val start = text.indexOf('{')
-        val end = text.lastIndexOf('}')
-        if (start < 0 || end <= start) return null
+        if (start < 0) return null
+        val end = matchingBrace(text, start) ?: return null
         val node = try {
             json.readTree(text.substring(start, end + 1))
         } catch (_: Exception) {
@@ -27,5 +27,24 @@ object SpeakerNamesParser {
             if (name.isNotEmpty() && name.length <= MAX_NAME) names[speaker] = name
         }
         return names
+    }
+
+    /** Índice do `}` que fecha o objeto aberto em `start`, ignorando chaves dentro de strings. */
+    private fun matchingBrace(text: String, start: Int): Int? {
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for (i in start until text.length) {
+            val c = text[i]
+            when {
+                escaped -> escaped = false
+                inString && c == '\\' -> escaped = true
+                c == '"' -> inString = !inString
+                inString -> Unit
+                c == '{' -> depth++
+                c == '}' -> if (--depth == 0) return i
+            }
+        }
+        return null
     }
 }

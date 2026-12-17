@@ -118,10 +118,11 @@ class SpeakerIdentificationServiceTest : IntegrationTest() {
     }
 
     @Test
-    fun `PROCESSING parado ha mais de 5 minutos conta como FAILED`() {
+    fun `PROCESSING parado ha mais de 5 minutos e reivindicado e identificado de novo`() {
         val id = transcription()
         speakerRepository.claim(id, NOW.minus(Duration.ofMinutes(6)))
-        assertEquals(emptyMap<Int, String>(), service().namesFor(id, "100023", turns))
-        verify(exactly = 0) { executor.execute(any(), any(), any(), any(), any()) }
+        every { executor.execute(any(), any(), any(), null, any()) } returns result("""{"0": "Alice"}""")
+        assertEquals(mapOf(0 to "Alice"), service().namesFor(id, "100023", turns))
+        verify(exactly = 1) { executor.execute(any(), any(), any(), any(), any()) }
     }
 }
