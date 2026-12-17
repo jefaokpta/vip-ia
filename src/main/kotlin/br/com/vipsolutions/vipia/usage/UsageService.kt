@@ -51,6 +51,25 @@ class UsageService(
         )
     }
 
+    fun recordProactiveRun(
+        companyId: String, proactiveRunId: Long, model: String,
+        inputTokens: Int?, outputTokens: Int?, cost: BigDecimal?, now: Instant,
+    ) {
+        repository.save(
+            UsageRecordEntity(
+                companyId = companyId,
+                usageType = UsageType.PROACTIVE_RUN,
+                referenceId = proactiveRunId,
+                provider = UsageProvider.OPENROUTER,
+                model = model,
+                inputTokens = inputTokens,
+                outputTokens = outputTokens,
+                cost = cost,
+                createdAt = now,
+            )
+        )
+    }
+
     fun transcriptionCost(audioSeconds: Double): BigDecimal =
         BigDecimal.valueOf(audioSeconds)
             .multiply(elevenLabsProperties.costPerHour)

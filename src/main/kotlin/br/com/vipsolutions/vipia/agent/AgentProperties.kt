@@ -19,4 +19,6 @@ data class AgentProperties(
     val stuckTimeout: Duration = Duration.ofMinutes(5),
     /** Timeout HTTP do OpenRouter; aplicado via `spring.ai.openai.timeout` (propriedade real do Spring AI 2.1.0) no application.yml, por placeholder. Por modelo; o stuck-timeout deve superar llmTimeout x modelos (max 3). */
     val llmTimeout: Duration = Duration.ofSeconds(60),
+    /** Máximo de respostas do agente de origem enviadas por execução proativa (as mais recentes). */
+    val proactiveMaxAnswers: Int = 500,
 )
