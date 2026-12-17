@@ -34,6 +34,7 @@ abstract class IntegrationTest {
 
     @BeforeEach
     fun cleanDatabase() {
+        jdbcTemplate.execute("DELETE FROM proactive_run")
         jdbcTemplate.execute("DELETE FROM agent_run")
         jdbcTemplate.execute("DELETE FROM company_agent_auto")
         jdbcTemplate.execute("DELETE FROM llm_model")

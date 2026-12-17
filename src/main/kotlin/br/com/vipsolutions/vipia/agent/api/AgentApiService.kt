@@ -3,6 +3,9 @@ package br.com.vipsolutions.vipia.agent.api
 import br.com.vipsolutions.vipia.agent.AgentEntity
 import br.com.vipsolutions.vipia.agent.AgentRepository
 import br.com.vipsolutions.vipia.agent.CallDirection
+import br.com.vipsolutions.vipia.agent.OutputType
+import br.com.vipsolutions.vipia.agent.AgentVisibility
+import br.com.vipsolutions.vipia.agent.AgentKind
 import br.com.vipsolutions.vipia.agent.CompanyAgentAutoRepository
 import br.com.vipsolutions.vipia.agent.api.dto.AgentRequest
 import br.com.vipsolutions.vipia.agent.api.dto.AgentResponse
@@ -39,7 +42,9 @@ class AgentApiService(
     @Transactional
     fun create(user: UserPrincipal, request: AgentRequest, platform: Boolean): AgentResponse {
         if (platform && !user.isSaasAdmin()) forbidden("Somente SAAS_ADMIN cria agente de plataforma")
+        if (platform && request.kind == AgentKind.PROACTIVE) badRequest("Agente proativo nao pode ser de plataforma")
         validate(request)
+        val kind = kindFields(user, request, selfId = null)
         val now = Instant.now(clock)
         val saved = repository.save(
             AgentEntity(
@@ -47,11 +52,15 @@ class AgentApiService(
                 name = request.name.trim(),
                 description = request.description?.trim()?.ifBlank { null },
                 prompt = request.prompt,
-                outputType = request.outputType,
-                outputLabels = request.outputLabels?.ifBlank { null },
-                outputSchema = request.outputSchema?.ifBlank { null },
-                visibility = request.visibility,
+                outputType = kind.outputType,
+                outputLabels = kind.outputLabels,
+                outputSchema = kind.outputSchema,
+                visibility = kind.visibility,
                 active = request.active,
+                kind = request.kind,
+                sourceAgentId = kind.sourceAgentId,
+                scheduleHours = kind.scheduleHours,
+                scheduleDays = kind.scheduleDays,
                 createdAt = now,
                 updatedAt = now,
             )
@@ -64,20 +73,31 @@ class AgentApiService(
     fun update(user: UserPrincipal, id: Long, request: AgentRequest): AgentResponse {
         val current = editableOrFail(user, id)
         validate(request)
-        val outputLabels = request.outputLabels?.ifBlank { null }
-        val outputSchema = request.outputSchema?.ifBlank { null }
-        val changedOutput = request.prompt != current.prompt || request.outputType != current.outputType ||
-            outputLabels != current.outputLabels || outputSchema != current.outputSchema
+        if (current.ownerCompanyId == null && request.kind == AgentKind.PROACTIVE) {
+            badRequest("Agente proativo nao pode ser de plataforma")
+        }
+        if (request.kind != current.kind && repository.isSourceOfActiveProactive(id)) {
+            badRequest("Agente e origem de um agente proativo ativo; o tipo nao pode mudar")
+        }
+        val kind = kindFields(user, request, selfId = id)
+        val outputLabels = kind.outputLabels
+        val outputSchema = kind.outputSchema
+        val changedOutput = request.prompt != current.prompt || kind.outputType != current.outputType ||
+            outputLabels != current.outputLabels || outputSchema != current.outputSchema || request.kind != current.kind
         val saved = repository.save(
             current.copy(
                 name = request.name.trim(),
                 description = request.description?.trim()?.ifBlank { null },
                 prompt = request.prompt,
-                outputType = request.outputType,
+                outputType = kind.outputType,
                 outputLabels = outputLabels,
                 outputSchema = outputSchema,
-                visibility = request.visibility,
+                visibility = kind.visibility,
                 active = request.active,
+                kind = request.kind,
+                sourceAgentId = kind.sourceAgentId,
+                scheduleHours = kind.scheduleHours,
+                scheduleDays = kind.scheduleDays,
                 version = if (changedOutput) current.version + 1 else current.version,
                 updatedAt = Instant.now(clock),
             )
@@ -94,7 +114,8 @@ class AgentApiService(
 
     @Transactional
     fun enableAuto(user: UserPrincipal, id: Long, direction: CallDirection) {
-        visibleOrNotFound(user, id)
+        val agent = visibleOrNotFound(user, id)
+        if (agent.kind == AgentKind.PROACTIVE) badRequest("Agente proativo nao usa o automatico por chamada")
         autoRepository.link(user.companyId, id, direction, Instant.now(clock))
     }
 
@@ -127,6 +148,38 @@ class AgentApiService(
         requireJson("outputSchema", request.outputSchema)
     }
 
+    private data class KindFields(
+        val outputType: OutputType,
+        val outputLabels: String?,
+        val outputSchema: String?,
+        val visibility: AgentVisibility,
+        val sourceAgentId: Long?,
+        val scheduleHours: String?,
+        val scheduleDays: String?,
+    )
+
+    /** PER_CALL ignora os campos de agenda; PROACTIVE valida origem e agenda e força PRIVATE + TEXT. */
+    private fun kindFields(user: UserPrincipal, request: AgentRequest, selfId: Long?): KindFields {
+        if (request.kind == AgentKind.PER_CALL) {
+            return KindFields(
+                request.outputType, request.outputLabels?.ifBlank { null }, request.outputSchema?.ifBlank { null },
+                request.visibility, null, null, null,
+            )
+        }
+        val sourceId = request.sourceAgentId ?: badRequest("Agente proativo exige agente de origem")
+        if (sourceId == selfId) badRequest("Agente proativo nao pode ser origem de si mesmo")
+        val source = repository.findByIdVisibleTo(sourceId, user.companyId) ?: badRequest("Agente de origem nao encontrado")
+        if (source.kind != AgentKind.PER_CALL) badRequest("Agente de origem deve ser por chamada")
+        val hours = request.scheduleHours.orEmpty().distinct().sorted()
+        val days = request.scheduleDays.orEmpty().distinct().sorted()
+        if (hours.isEmpty() || hours.any { it !in 1..23 }) badRequest("scheduleHours deve ter horas entre 1 e 23")
+        if (days.isEmpty() || days.any { it !in 1..7 }) badRequest("scheduleDays deve ter dias entre 1 e 7")
+        return KindFields(
+            OutputType.TEXT, null, null, AgentVisibility.PRIVATE, sourceId,
+            hours.joinToString(","), days.joinToString(","),
+        )
+    }
+
     private fun requireJson(field: String, value: String?) {
         if (value.isNullOrBlank()) return
         try {
@@ -151,7 +204,14 @@ class AgentApiService(
         editable = if (ownerCompanyId == null) user.isSaasAdmin() else ownerCompanyId == user.companyId,
         autoEnabled = autoDirection != null,
         autoDirection = autoDirection,
+        kind = kind,
+        sourceAgentId = sourceAgentId,
+        scheduleHours = csvInts(scheduleHours),
+        scheduleDays = csvInts(scheduleDays),
     )
+
+    private fun csvInts(csv: String?): List<Int> =
+        csv.orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() }
 
     private fun UserPrincipal.isSaasAdmin() = "ROLE_SAAS_ADMIN" in roles
 

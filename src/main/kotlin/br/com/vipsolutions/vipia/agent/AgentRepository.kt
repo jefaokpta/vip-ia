@@ -21,4 +21,13 @@ interface AgentRepository : CrudRepository<AgentEntity, Long> {
              AND (owner_company_id IS NULL OR owner_company_id = :companyId OR visibility = 'PUBLIC')"""
     )
     fun findByIdVisibleTo(@Param("id") id: Long, @Param("companyId") companyId: String): AgentEntity?
+
+    @Query("SELECT COUNT(*) > 0 FROM agent WHERE kind = 'PROACTIVE' AND active = TRUE AND source_agent_id = :sourceId")
+    fun isSourceOfActiveProactive(@Param("sourceId") sourceId: Long): Boolean
+
+    @Query("SELECT * FROM agent WHERE kind = 'PROACTIVE' AND active = TRUE ORDER BY id")
+    fun findActiveProactive(): List<AgentEntity>
+
+    @Query("SELECT * FROM agent WHERE kind = 'PROACTIVE' AND active = TRUE AND owner_company_id = :companyId ORDER BY name, id")
+    fun findActiveProactiveOf(@Param("companyId") companyId: String): List<AgentEntity>
 }

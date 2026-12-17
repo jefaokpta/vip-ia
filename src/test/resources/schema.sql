@@ -56,6 +56,10 @@ CREATE TABLE IF NOT EXISTS agent
     visibility       VARCHAR(20)   NOT NULL,
     version          INT           NOT NULL DEFAULT 1,
     active           BOOLEAN       NOT NULL DEFAULT TRUE,
+    kind             VARCHAR(20)   NOT NULL DEFAULT 'PER_CALL',
+    source_agent_id  BIGINT,
+    schedule_hours   VARCHAR(100),
+    schedule_days    VARCHAR(30),
     created_at       TIMESTAMP(3)  NOT NULL,
     updated_at       TIMESTAMP(3)  NOT NULL
 );
@@ -120,4 +124,29 @@ CREATE TABLE IF NOT EXISTS llm_price_limit
     max_prompt_price     DECIMAL(10, 4),
     max_completion_price DECIMAL(10, 4),
     updated_at           TIMESTAMP(3)   NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS proactive_run
+(
+    id              BIGINT AUTO_INCREMENT PRIMARY KEY,
+    company_id      VARCHAR(255)   NOT NULL,
+    agent_id        BIGINT         NOT NULL,
+    agent_version   INT            NOT NULL,
+    run_date        DATE           NOT NULL,
+    run_hour        INT            NOT NULL,
+    status          VARCHAR(20)    NOT NULL,
+    attempts        INT            NOT NULL DEFAULT 0,
+    next_attempt_at TIMESTAMP(3)   NOT NULL,
+    last_error      VARCHAR(1000),
+    result_text     TEXT,
+    source_count    INT,
+    source_total    INT,
+    model_used      VARCHAR(100),
+    prompt_snapshot TEXT,
+    input_tokens    INT,
+    output_tokens   INT,
+    cost            DECIMAL(18, 10),
+    created_at      TIMESTAMP(3)   NOT NULL,
+    updated_at      TIMESTAMP(3)   NOT NULL,
+    CONSTRAINT uk_proactive_run UNIQUE (agent_id, run_date, run_hour)
 );

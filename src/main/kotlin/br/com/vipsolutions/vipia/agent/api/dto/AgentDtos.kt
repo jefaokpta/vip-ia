@@ -1,5 +1,6 @@
 package br.com.vipsolutions.vipia.agent.api.dto
 
+import br.com.vipsolutions.vipia.agent.AgentKind
 import br.com.vipsolutions.vipia.agent.AgentVisibility
 import br.com.vipsolutions.vipia.agent.CallDirection
 import br.com.vipsolutions.vipia.agent.OutputType
@@ -20,6 +21,11 @@ data class AgentRequest(
     val outputSchema: String? = null,
     val visibility: AgentVisibility = AgentVisibility.PRIVATE,
     val active: Boolean = true,
+    /** PROACTIVE exige `sourceAgentId`, `scheduleHours` (1..23) e `scheduleDays` (1..7); é sempre PRIVATE e TEXT. */
+    val kind: AgentKind = AgentKind.PER_CALL,
+    val sourceAgentId: Long? = null,
+    val scheduleHours: List<Int>? = null,
+    val scheduleDays: List<Int>? = null,
 )
 
 /** `platform`: agente da plataforma; `editable`: o usuário pode editar/excluir; `autoEnabled`: ligado no automático da empresa;
@@ -39,6 +45,10 @@ data class AgentResponse(
     val editable: Boolean,
     val autoEnabled: Boolean,
     val autoDirection: CallDirection?,
+    val kind: AgentKind,
+    val sourceAgentId: Long?,
+    val scheduleHours: List<Int>,
+    val scheduleDays: List<Int>,
 )
 
 /** System prompt da plataforma (só SAAS_SUPPORT+). Em branco desliga o prefixo. */
