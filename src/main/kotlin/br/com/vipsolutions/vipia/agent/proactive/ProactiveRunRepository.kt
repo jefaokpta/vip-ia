@@ -30,6 +30,9 @@ interface ProactiveRunRepository : CrudRepository<ProactiveRunEntity, Long> {
         @Param("now") now: Instant,
     ): Int
 
+    @Query("SELECT COUNT(*) > 0 FROM proactive_run WHERE agent_id = :agentId AND run_date = :runDate AND run_hour = :runHour")
+    fun exists(@Param("agentId") agentId: Long, @Param("runDate") runDate: LocalDate, @Param("runHour") runHour: Int): Boolean
+
     @Query(
         """SELECT * FROM proactive_run
            WHERE status IN ('PENDING', 'RETRY') AND next_attempt_at <= :now

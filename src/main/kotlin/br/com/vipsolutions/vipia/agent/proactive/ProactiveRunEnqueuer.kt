@@ -28,9 +28,12 @@ class ProactiveRunEnqueuer(
         var created = 0
         agentRepository.findActiveProactive()
             .filter { hour in csvInts(it.scheduleHours) && day in csvInts(it.scheduleDays) && it.ownerCompanyId != null }
+            // o exists evita o upsert (e a contagem enganosa do MySQL) nas varreduras seguintes da mesma hora;
+            // a chave única continua protegendo a corrida entre instâncias
+            .filterNot { runRepository.exists(it.id!!, local.toLocalDate(), hour) }
             .forEach { agent ->
-                created += runRepository.insertIfAbsent(agent.ownerCompanyId!!, agent.id!!, agent.version, local.toLocalDate(), hour, now)
-                    .coerceAtMost(1)
+                runRepository.insertIfAbsent(agent.ownerCompanyId!!, agent.id!!, agent.version, local.toLocalDate(), hour, now)
+                created++
             }
         if (created > 0) logger.info("$created execucao(oes) proativa(s) criada(s) para ${local.toLocalDate()} ${hour}h")
         return created
