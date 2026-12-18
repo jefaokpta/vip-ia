@@ -186,11 +186,18 @@ class AgentControllerTest : IntegrationTest() {
     }
 
     @Test
-    fun `DELETE e logico e agente inativo sai da lista mas pode ser reativado`() {
+    fun `DELETE e logico e agente inativo continua na lista do admin para ser reativado`() {
         val saved = agent()
         mockMvc.perform(delete("/agents/${saved.id}").header("Authorization", admin())).andExpect(status().isNoContent)
         assertFalse(repository.findById(saved.id!!).get().active)
-        mockMvc.perform(get("/agents").header("Authorization", admin())).andExpect(jsonPath("$", hasSize<Any>(0)))
+        mockMvc.perform(get("/agents").header("Authorization", admin()))
+            .andExpect(jsonPath("$", hasSize<Any>(1))).andExpect(jsonPath("$[0].active").value(false))
+        mockMvc.perform(get("/agents/${saved.id}").header("Authorization", admin()))
+            .andExpect(status().isOk).andExpect(jsonPath("$.active").value(false))
+        // quem não edita (supervisor, outra empresa) não vê o inativo
+        mockMvc.perform(get("/agents").header("Authorization", supervisorIa())).andExpect(jsonPath("$", hasSize<Any>(0)))
+        mockMvc.perform(get("/agents").header("Authorization", admin("B"))).andExpect(jsonPath("$", hasSize<Any>(0)))
+        mockMvc.perform(get("/agents/${saved.id}").header("Authorization", supervisorIa())).andExpect(status().isNotFound)
         putAgent(saved.id!!, body(name = "Agente", prompt = "prompt"), admin()).andExpect(status().isOk)
             .andExpect(jsonPath("$.active").value(true)).andExpect(jsonPath("$.version").value(1))
     }

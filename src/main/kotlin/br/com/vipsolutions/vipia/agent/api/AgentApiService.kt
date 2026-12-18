@@ -31,11 +31,15 @@ class AgentApiService(
 
     fun list(user: UserPrincipal): List<AgentResponse> {
         val directions = autoRepository.findByCompany(user.companyId).associate { it.agentId to it.callDirection }
-        return repository.findVisibleTo(user.companyId).map { it.toResponse(user, directions[it.id]) }
+        // inativos só para quem pode editá-los (e reativar)
+        val inactive = if (user.isAdmin()) repository.findInactiveEditableBy(user.companyId, user.isSaasAdmin()) else emptyList()
+        return (repository.findVisibleTo(user.companyId) + inactive)
+            .sortedWith(compareBy({ it.name }, { it.id }))
+            .map { it.toResponse(user, directions[it.id]) }
     }
 
     fun get(user: UserPrincipal, id: Long): AgentResponse {
-        val agent = visibleOrNotFound(user, id)
+        val agent = readableOrNotFound(user, id)
         return agent.toResponse(user, autoRepository.directionOf(user.companyId, id))
     }
 
@@ -128,6 +132,13 @@ class AgentApiService(
     private fun visibleOrNotFound(user: UserPrincipal, id: Long): AgentEntity =
         repository.findByIdVisibleTo(id, user.companyId) ?: notFound()
 
+    /** Detalhe: ativos visíveis ou, para quem edita, o inativo que pode reativar. */
+    private fun readableOrNotFound(user: UserPrincipal, id: Long): AgentEntity =
+        repository.findByIdVisibleTo(id, user.companyId)
+            ?: repository.findById(id).orElse(null)
+                ?.takeIf { !it.active && user.isAdmin() && (it.ownerCompanyId == user.companyId || (it.ownerCompanyId == null && user.isSaasAdmin())) }
+            ?: notFound()
+
     /** Inclui agentes inativos do próprio dono (para reativar); `findByIdVisibleTo` só devolve ativos. */
     private fun editableOrFail(user: UserPrincipal, id: Long): AgentEntity {
         val agent = repository.findById(id).orElse(null) ?: notFound()
@@ -214,6 +225,7 @@ class AgentApiService(
         csv.orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() }
 
     private fun UserPrincipal.isSaasAdmin() = "ROLE_SAAS_ADMIN" in roles
+    private fun UserPrincipal.isAdmin() = roles.any { it in ADMIN_ROLES }
 
     private fun notFound(): Nothing = throw ResponseStatusException(HttpStatus.NOT_FOUND, "Agente nao encontrado")
     private fun forbidden(message: String): Nothing = throw ResponseStatusException(HttpStatus.FORBIDDEN, message)
@@ -225,3 +237,5 @@ class AgentApiService(
         val JSON = JsonMapper.builder().build()
     }
 }
+
+private val ADMIN_ROLES = setOf("ROLE_COMPANY_ADMIN", "ROLE_SAAS_SUPPORT", "ROLE_SAAS_ADMIN")

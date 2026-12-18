@@ -15,6 +15,13 @@ interface AgentRepository : CrudRepository<AgentEntity, Long> {
     )
     fun findVisibleTo(@Param("companyId") companyId: String): List<AgentEntity>
 
+    /** Inativos que a empresa pode reativar: os próprios e, com `platform`, os da plataforma (dono nulo). */
+    @Query(
+        """SELECT * FROM agent
+           WHERE active = FALSE AND (owner_company_id = :companyId OR (:platform = TRUE AND owner_company_id IS NULL))"""
+    )
+    fun findInactiveEditableBy(@Param("companyId") companyId: String, @Param("platform") platform: Boolean): List<AgentEntity>
+
     @Query(
         """SELECT * FROM agent
            WHERE id = :id AND active = TRUE
