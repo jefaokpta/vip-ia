@@ -76,3 +76,9 @@ Rodar (com `--default-character-set=utf8mb4`, por causa do texto do prompt):
 Rodar (com `--default-character-set=utf8mb4`):
 
 1. `src/main/resources/db/migration/alter_transcription_speakers.sql` (colunas `speaker_names`, `speaker_status`, `speaker_status_at` em `transcription`; linha 3 de `platform_prompt` com o prompt de identificação)
+
+## 2026-12-21 — Exclusão definitiva de agentes
+
+Rodar antes de subir a nova versão:
+
+1. `src/main/resources/db/migration/alter_agent_run_agent_name.sql` (coluna `agent_name` em `agent_run`, preenchida quando o agente é excluído)

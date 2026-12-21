@@ -29,6 +29,11 @@ interface CompanyAgentAutoRepository : Repository<CompanyAgentAutoEntity, String
     @Query("DELETE FROM company_agent_auto WHERE company_id = :companyId AND agent_id = :agentId")
     fun unlink(@Param("companyId") companyId: String, @Param("agentId") agentId: Long): Int
 
+    /** Remove o agente do automático de todas as empresas (exclusão do agente). */
+    @Modifying
+    @Query("DELETE FROM company_agent_auto WHERE agent_id = :agentId")
+    fun unlinkAll(@Param("agentId") agentId: Long): Int
+
     @Query("SELECT COUNT(*) > 0 FROM company_agent_auto WHERE company_id = :companyId AND agent_id = :agentId")
     fun exists(@Param("companyId") companyId: String, @Param("agentId") agentId: Long): Boolean
 

@@ -20,6 +20,7 @@ import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
@@ -222,6 +223,25 @@ class TranscriptionControllerTest : IntegrationTest() {
             .andExpect(jsonPath("$.agentRuns[0].status").value("DONE"))
             .andExpect(jsonPath("$.agentRuns[0].resultText").value("a"))
             .andExpect(jsonPath("$.agentRuns[1].agentName").value("Zeta"))
+    }
+
+    @Test
+    fun `resultado de agente excluido continua no detalhe com o nome do agente`() {
+        val id = doneTask("a")
+        val ag = agent("Resumo")
+        agentRun(id, ag, text = "texto")
+        val owner = agentRepository.findById(ag).get().ownerCompanyId
+        mockMvc.perform(
+            delete("/agents/$ag").header(
+                "Authorization",
+                TestTokens.bearer(owner ?: "100023", listOf(if (owner == null) "ROLE_SAAS_ADMIN" else "ROLE_COMPANY_ADMIN")),
+            )
+        ).andExpect(status().isNoContent)
+
+        mockMvc.perform(get("/transcriptions/$id").header("Authorization", TestTokens.bearer()))
+            .andExpect(jsonPath("$.agentRuns", hasSize<Any>(1)))
+            .andExpect(jsonPath("$.agentRuns[0].agentName").value("Resumo"))
+            .andExpect(jsonPath("$.agentRuns[0].resultText").value("texto"))
     }
 
     @Test

@@ -54,7 +54,7 @@ class AgentController(private val service: AgentApiService) {
     @DeleteMapping("/{id}")
     @PreAuthorize(ADMIN)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    fun delete(@AuthenticationPrincipal user: UserPrincipal, @PathVariable id: Long) = service.deactivate(user, id)
+    fun delete(@AuthenticationPrincipal user: UserPrincipal, @PathVariable id: Long) = service.delete(user, id)
 
     @PutMapping("/{id}/auto")
     @PreAuthorize(ADMIN)

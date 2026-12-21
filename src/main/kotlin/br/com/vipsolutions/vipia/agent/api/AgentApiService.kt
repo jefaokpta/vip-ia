@@ -2,6 +2,7 @@ package br.com.vipsolutions.vipia.agent.api
 
 import br.com.vipsolutions.vipia.agent.AgentEntity
 import br.com.vipsolutions.vipia.agent.AgentRepository
+import br.com.vipsolutions.vipia.agent.AgentRunRepository
 import br.com.vipsolutions.vipia.agent.CallDirection
 import br.com.vipsolutions.vipia.agent.OutputType
 import br.com.vipsolutions.vipia.agent.AgentVisibility
@@ -26,6 +27,7 @@ import java.time.Instant
 class AgentApiService(
     private val repository: AgentRepository,
     private val autoRepository: CompanyAgentAutoRepository,
+    private val runRepository: AgentRunRepository,
     private val clock: Clock,
 ) {
 
@@ -109,11 +111,16 @@ class AgentApiService(
         return saved.toResponse(user, autoRepository.directionOf(user.companyId, id))
     }
 
-    /** Exclusão lógica: `active = false`. */
+    /**
+     * Exclusão definitiva (para só desativar, `update` com `active = false`). Os resultados já gerados ficam, com o
+     * nome do agente gravado neles.
+     */
     @Transactional
-    fun deactivate(user: UserPrincipal, id: Long) {
+    fun delete(user: UserPrincipal, id: Long) {
         val current = editableOrFail(user, id)
-        repository.save(current.copy(active = false, updatedAt = Instant.now(clock)))
+        runRepository.keepAgentName(id, current.name)
+        autoRepository.unlinkAll(id)
+        repository.deleteById(id)
     }
 
     @Transactional

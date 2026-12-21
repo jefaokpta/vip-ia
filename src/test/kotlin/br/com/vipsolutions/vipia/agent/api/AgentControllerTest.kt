@@ -186,9 +186,35 @@ class AgentControllerTest : IntegrationTest() {
     }
 
     @Test
-    fun `DELETE e logico e agente inativo continua na lista do admin para ser reativado`() {
-        val saved = agent()
+    fun `DELETE apaga o agente e os vinculos do automatico de todas as empresas`() {
+        val saved = agent(visibility = AgentVisibility.PUBLIC)
+        val other = agent(name = "Outro")
+        listOf("A", "B").forEach {
+            mockMvc.perform(put("/agents/${saved.id}/auto").header("Authorization", admin(it))).andExpect(status().isNoContent)
+        }
+        mockMvc.perform(put("/agents/${other.id}/auto").header("Authorization", admin())).andExpect(status().isNoContent)
+
         mockMvc.perform(delete("/agents/${saved.id}").header("Authorization", admin())).andExpect(status().isNoContent)
+
+        assertFalse(repository.existsById(saved.id!!))
+        assertFalse(autoRepository.exists("A", saved.id!!))
+        assertFalse(autoRepository.exists("B", saved.id!!))
+        assertTrue(repository.existsById(other.id!!))
+        assertTrue(autoRepository.exists("A", other.id!!))
+        mockMvc.perform(delete("/agents/${saved.id}").header("Authorization", admin())).andExpect(status().isNotFound)
+    }
+
+    @Test
+    fun `DELETE apaga tambem agente ja inativo`() {
+        val saved = agent(active = false)
+        mockMvc.perform(delete("/agents/${saved.id}").header("Authorization", admin())).andExpect(status().isNoContent)
+        assertFalse(repository.existsById(saved.id!!))
+    }
+
+    @Test
+    fun `agente inativado continua na lista do admin para ser reativado`() {
+        val saved = agent()
+        putAgent(saved.id!!, body(name = "Agente", prompt = "prompt", extra = ",\"active\":false"), admin()).andExpect(status().isOk)
         assertFalse(repository.findById(saved.id!!).get().active)
         mockMvc.perform(get("/agents").header("Authorization", admin()))
             .andExpect(jsonPath("$", hasSize<Any>(1))).andExpect(jsonPath("$[0].active").value(false))

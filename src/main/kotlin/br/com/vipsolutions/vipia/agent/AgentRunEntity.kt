@@ -16,6 +16,8 @@ data class AgentRunEntity(
     val id: Long? = null,
     val companyId: String,
     val agentId: Long,
+    /** Nome do agente, gravado só quando ele é excluído, para identificar os resultados que ficam. */
+    val agentName: String? = null,
     val agentVersion: Int,
     val transcriptionId: Long,
     val trigger: AgentRunTrigger,

@@ -92,6 +92,14 @@ cadastro do usuário (Novo/Editar usuário → Módulos).
 - **Plataforma**: agentes sem empresa dona (como o Resumo), visíveis a todas.
 - Proativo é sempre privado e não pode ser copiado.
 
+### Desativar ou excluir
+
+- **Desativar** (Editar → **Ativo** desligado): o agente para de rodar, continua na lista como Inativo e pode ser
+  reativado.
+- **Excluir**: apaga o agente de vez e o tira do automático de todas as empresas. Os resultados por chamada já gerados
+  continuam no detalhe das chamadas, com o nome do agente. Os resultados de um proativo excluído saem da tela inicial.
+  Um proativo que usava o agente excluído como origem passa a falhar até receber outra origem.
+
 ## Como configurar
 
 **Agente por chamada (exemplo: sentimento)**
@@ -127,7 +135,7 @@ cadastro do usuário (Novo/Editar usuário → Módulos).
 | Agente por chamada desativado ou desligado do automático antes de rodar | FAILED ("Agente inativo ou desvinculado") |
 | Transcrição sem falas | FAILED |
 | Proativo sem respostas no dia | DONE, "Sem respostas analisadas até HH" (LLM não é chamado) |
-| Agente de origem desativado ou invisível | FAILED; o painel mostra "Não foi possível gerar: …" |
+| Agente de origem desativado, excluído ou invisível | FAILED; o painel mostra "Não foi possível gerar: …" |
 
 No detalhe da chamada, execuções com falha ficam ocultas; em andamento aparecem como "Em processamento".
 

@@ -73,6 +73,11 @@ interface AgentRunRepository : CrudRepository<AgentRunEntity, Long> {
     )
     fun resetStale(@Param("before") before: Instant, @Param("now") now: Instant): Int
 
+    /** Guarda o nome do agente nas execuções dele, antes de o agente ser excluído. */
+    @Modifying
+    @Query("UPDATE agent_run SET agent_name = :name WHERE agent_id = :agentId")
+    fun keepAgentName(@Param("agentId") agentId: Long, @Param("name") name: String): Int
+
     @Query("SELECT * FROM agent_run WHERE transcription_id IN (:ids) ORDER BY id")
     fun findByTranscriptionIds(@Param("ids") ids: Collection<Long>): List<AgentRunEntity>
 }

@@ -73,7 +73,7 @@ class TranscriptionApiService(
                 model = entity.model,
                 utterances = turnService.turnsOf(id).map(::UtteranceResponse),
                 agentRuns = runsByTranscription[id].orEmpty()
-                    .map { AgentRunResponse(it, agentNames[it.agentId] ?: "Agente ${it.agentId}") }
+                    .map { AgentRunResponse(it, agentNames[it.agentId] ?: it.agentName ?: "Agente ${it.agentId}") }
                     .sortedWith(compareBy({ it.agentName }, { it.id })),
                 speakerNames = namesByTranscription[id].orEmpty(),
             )

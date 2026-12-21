@@ -92,6 +92,7 @@ CREATE TABLE IF NOT EXISTS agent_run
     id               BIGINT AUTO_INCREMENT PRIMARY KEY,
     company_id       VARCHAR(255)   NOT NULL,
     agent_id         BIGINT         NOT NULL,
+    agent_name       VARCHAR(255),
     agent_version    INT            NOT NULL,
     transcription_id BIGINT         NOT NULL,
     `trigger`        VARCHAR(20)    NOT NULL,
