@@ -120,7 +120,7 @@ cadastro do usuário (Novo/Editar usuário → Módulos).
 3. **Agente de origem**: um agente por chamada que já esteja no automático (por exemplo, o Resumo). Para analisar só
    chamadas de entrada, escolha um agente de origem cujo automático esteja em **Entrada**.
 4. **Horários** (01h a 23h) e **Dias da semana**.
-5. O proativo novo já nasce ligado na empresa dona. Na lista, a coluna **Automático** tem **Ligado / Desativado**; se o
+5. O proativo novo já nasce ligado na empresa dona. Na lista, a coluna **Automático** tem **Ativado / Desativado**; se o
    agente de origem estiver desativado na empresa, a tela oferece ligar os dois (a origem entra como **Ambas**).
 
 ## Modelos, preço e custo
