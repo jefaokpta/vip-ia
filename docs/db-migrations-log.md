@@ -85,6 +85,7 @@ Rodar antes de subir a nova versão:
 
 ## 2026-12-21 — Agente proativo público
 
-Rodar antes de subir a nova versão (sem o vínculo do automático, os proativos existentes param de rodar):
+Rodar com o vip-ia **parado**: parar, migrar, subir a nova versão. A versão anterior trataria o vínculo dos proativos
+como automático por chamada e os rodaria em toda ligação; a nova, sem o vínculo, não roda os proativos existentes.
 
 1. `src/main/resources/db/migration/alter_proactive_run_company.sql` (chave única de `proactive_run` passa a incluir `company_id`; liga os proativos existentes na empresa dona em `company_agent_auto`)

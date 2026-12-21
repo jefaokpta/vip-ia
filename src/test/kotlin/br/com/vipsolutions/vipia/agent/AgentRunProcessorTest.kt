@@ -364,4 +364,16 @@ class AgentRunProcessorTest : IntegrationTest() {
 
         assertEquals(TranscriptionStatus.DONE, runRepository.findById(run.id!!).get().status)
     }
+
+    @Test
+    fun `agente que virou proativo com execucao na fila falha sem chamar o LLM`() {
+        val agent = agent()
+        val run = run(agent, transcription())
+        agentRepository.save(agent.copy(kind = AgentKind.PROACTIVE))
+
+        processor.processDueTasks()
+
+        assertEquals(TranscriptionStatus.FAILED, runRepository.findById(run.id!!).get().status)
+        verify(exactly = 0) { executor.execute(any(), any(), any(), any(), any()) }
+    }
 }

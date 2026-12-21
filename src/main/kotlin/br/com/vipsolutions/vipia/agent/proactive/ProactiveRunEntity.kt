@@ -9,7 +9,7 @@ import java.time.LocalDate
 
 /**
  * Uma execução de agente proativo numa hora marcada (`runDate`/`runHour` em horário de Brasília); também é a fila.
- * Única por (agente, dia, hora). Mudanças de estado só por UPDATEs explícitos no repositório.
+ * Única por (empresa, agente, dia, hora). Mudanças de estado só por UPDATEs explícitos no repositório.
  */
 @Table("proactive_run")
 data class ProactiveRunEntity(
