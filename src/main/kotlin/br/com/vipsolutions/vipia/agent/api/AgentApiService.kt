@@ -55,7 +55,7 @@ class AgentApiService(
         if (platform && !user.isSaasAdmin()) forbidden("Somente SAAS_ADMIN cria agente de plataforma")
         if (platform && request.kind == AgentKind.PROACTIVE) badRequest("Agente proativo nao pode ser de plataforma")
         validate(request)
-        val kind = kindFields(user, request, selfId = null)
+        val kind = kindFields(user, request, current = null)
         val now = Instant.now(clock)
         val saved = repository.save(
             AgentEntity(
@@ -94,7 +94,7 @@ class AgentApiService(
         ) {
             badRequest("Agente fixo da plataforma: deve ficar ativo, publico, com saida em texto e a mesma origem")
         }
-        val kind = kindFields(user, request, selfId = id)
+        val kind = kindFields(user, request, current)
         val outputLabels = kind.outputLabels
         val outputSchema = kind.outputSchema
         val changedOutput = request.prompt != current.prompt || kind.outputType != current.outputType ||
@@ -191,7 +191,7 @@ class AgentApiService(
     )
 
     /** PER_CALL ignora os campos de agenda; PROACTIVE valida origem e agenda e força TEXT. */
-    private fun kindFields(user: UserPrincipal, request: AgentRequest, selfId: Long?): KindFields {
+    private fun kindFields(user: UserPrincipal, request: AgentRequest, current: AgentEntity?): KindFields {
         if (request.kind == AgentKind.PER_CALL) {
             return KindFields(
                 request.outputType, request.outputLabels?.ifBlank { null }, request.outputSchema?.ifBlank { null },
@@ -199,12 +199,9 @@ class AgentApiService(
             )
         }
         val sourceId = request.sourceAgentId ?: badRequest("Agente proativo exige agente de origem")
-        if (sourceId == selfId) badRequest("Agente proativo nao pode ser origem de si mesmo")
-        val source = repository.findByIdVisibleTo(sourceId, user.companyId) ?: badRequest("Agente de origem nao encontrado")
-        if (source.kind != AgentKind.PER_CALL) badRequest("Agente de origem deve ser por chamada")
-        if (request.visibility == AgentVisibility.PUBLIC && source.ownerCompanyId != null && source.visibility != AgentVisibility.PUBLIC) {
-            badRequest("Agente proativo publico exige agente de origem publico ou da plataforma")
-        }
+        if (sourceId == current?.id) badRequest("Agente proativo nao pode ser origem de si mesmo")
+        // Desativar é sempre permitido, mesmo se a origem já não existir ou não for mais visível.
+        if (request.active || sourceId != current?.sourceAgentId) validateSource(user, request, sourceId)
         val hours = request.scheduleHours.orEmpty().distinct().sorted()
         val days = request.scheduleDays.orEmpty().distinct().sorted()
         if (hours.isEmpty() || hours.any { it !in 1..23 }) badRequest("scheduleHours deve ter horas entre 1 e 23")
@@ -213,6 +210,14 @@ class AgentApiService(
             OutputType.TEXT, null, null, request.visibility, sourceId,
             hours.joinToString(","), days.joinToString(","),
         )
+    }
+
+    private fun validateSource(user: UserPrincipal, request: AgentRequest, sourceId: Long) {
+        val source = repository.findByIdVisibleTo(sourceId, user.companyId) ?: badRequest("Agente de origem nao encontrado")
+        if (source.kind != AgentKind.PER_CALL) badRequest("Agente de origem deve ser por chamada")
+        if (request.visibility == AgentVisibility.PUBLIC && source.ownerCompanyId != null && source.visibility != AgentVisibility.PUBLIC) {
+            badRequest("Agente proativo publico exige agente de origem publico ou da plataforma")
+        }
     }
 
     private fun requireJson(field: String, value: String?) {

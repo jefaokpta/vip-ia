@@ -121,7 +121,8 @@ vez que alguém com o módulo IA abre a lista de agentes.
 - **Desativar** (Editar → **Ativo** desligado): o agente para de rodar, continua na lista como Inativo e pode ser
   reativado.
 - **Excluir**: apaga o agente de vez e o tira do automático de todas as empresas. Os resultados por chamada já gerados
-  continuam no detalhe das chamadas, com o nome do agente. Os resultados de um proativo excluído saem da tela inicial.
+  continuam no detalhe das chamadas, com o nome do agente. Os resultados de um proativo excluído saem da tela inicial
+  e do relatório de chamadas.
   Um proativo que usava o agente excluído como origem passa a falhar até receber outra origem.
 
 ## Como configurar

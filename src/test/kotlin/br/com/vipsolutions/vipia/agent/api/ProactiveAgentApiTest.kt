@@ -150,6 +150,19 @@ class ProactiveAgentApiTest : IntegrationTest() {
     }
 
     @Test
+    fun `proativo cuja origem sumiu pode ser desativado, mas nao salvo como ativo`() {
+        val src = source()
+        val id = postAgentId(proactive(src.id!!))
+        repository.deleteById(src.id!!)
+
+        putAgent(id, proactive(src.id!!)).andExpect(status().isBadRequest)
+        putAgent(id, proactive(src.id!!, extra = ",\"active\":false"))
+            .andExpect(status().isOk).andExpect(jsonPath("$.active").value(false))
+        // trocar para outra origem inexistente continua recusado
+        putAgent(id, proactive(999_999, extra = ",\"active\":false")).andExpect(status().isBadRequest)
+    }
+
+    @Test
     fun `tipo do agente nao muda depois de criado`() {
         val src = source()
         val id = postAgentId(proactive(src.id!!))

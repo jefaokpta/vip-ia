@@ -81,7 +81,7 @@ Rodar (com `--default-character-set=utf8mb4`):
 
 Rodar antes de subir a nova versão:
 
-1. `src/main/resources/db/migration/alter_agent_run_agent_name.sql` (coluna `agent_name` em `agent_run`, preenchida quando o agente é excluído)
+1. `src/main/resources/db/migration/alter_agent_run_agent_name.sql` (coluna `agent_name` em `agent_run`, preenchida quando o agente é excluído, e índice por `agent_id`)
 
 ## 2026-12-21 — Agente proativo público
 
