@@ -1,8 +1,12 @@
 -- Agentes fixos da plataforma: id 1 (Resumo da chamada) e id 2 (Assunto mais falado do dia, proativo).
 -- Toda empresa com IA começa com os dois ativados no automático (DefaultAgentsService).
 
--- Trava: se o id 1 ou 2 já for de um agente de outro tipo, para aqui com "Subquery returns more than 1 row".
-SELECT IF((SELECT COUNT(*) FROM agent WHERE (id = 1 AND kind <> 'PER_CALL') OR (id = 2 AND kind <> 'PROACTIVE')) = 0,
+-- Confira se os ids 1 e 2, se existirem, são mesmo o resumo e o assunto mais falado.
+SELECT id, name, owner_company_id, kind, output_type FROM agent WHERE id IN (1, 2);
+
+-- Trava: se o id 1 ou 2 já for de um agente de outro tipo ou de saída que não é texto, para aqui com "Subquery returns more than 1 row".
+SELECT IF((SELECT COUNT(*) FROM agent WHERE (id = 1 AND kind <> 'PER_CALL') OR (id = 2 AND kind <> 'PROACTIVE')
+              OR (id IN (1, 2) AND output_type <> 'TEXT')) = 0,
           'ids 1 e 2 ok',
           (SELECT k FROM (SELECT 1 AS k UNION ALL SELECT kind FROM agent WHERE id IN (1, 2)) x)) AS verificacao;
 

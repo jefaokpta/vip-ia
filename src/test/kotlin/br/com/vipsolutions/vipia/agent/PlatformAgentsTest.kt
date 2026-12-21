@@ -103,7 +103,8 @@ class PlatformAgentsTest : IntegrationTest() {
     }
 
     @Test
-    fun `agente fixo nao pode ser desativado, ficar privado ou trocar de origem`() {
+    fun `agente fixo nao pode ser desativado, ficar privado, trocar de origem ou de tipo de saida`() {
+        putAgent(1, summary(",\"outputType\":\"JSON\""), saasAdmin()).andExpect(status().isBadRequest)
         putAgent(1, summary(",\"active\":false"), saasAdmin()).andExpect(status().isBadRequest)
         putAgent(1, """{"name":"R","prompt":"p","visibility":"PRIVATE"}""", saasAdmin()).andExpect(status().isBadRequest)
         val other = repository.save(

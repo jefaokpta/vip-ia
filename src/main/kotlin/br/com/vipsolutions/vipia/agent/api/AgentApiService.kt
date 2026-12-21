@@ -89,9 +89,10 @@ class AgentApiService(
         validate(request)
         if (request.kind != current.kind) badRequest("O tipo do agente nao pode mudar depois de criado")
         if (BuiltInAgents.contains(id) &&
-            (!request.active || request.visibility != AgentVisibility.PUBLIC || request.sourceAgentId != current.sourceAgentId)
+            (!request.active || request.visibility != AgentVisibility.PUBLIC || request.outputType != OutputType.TEXT ||
+                request.sourceAgentId != current.sourceAgentId)
         ) {
-            badRequest("Agente fixo da plataforma: deve ficar ativo, publico e com a mesma origem")
+            badRequest("Agente fixo da plataforma: deve ficar ativo, publico, com saida em texto e a mesma origem")
         }
         val kind = kindFields(user, request, selfId = id)
         val outputLabels = kind.outputLabels
