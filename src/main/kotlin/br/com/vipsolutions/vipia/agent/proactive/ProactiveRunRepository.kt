@@ -11,7 +11,7 @@ import java.time.LocalDate
 interface ProactiveRunRepository : CrudRepository<ProactiveRunEntity, Long> {
 
     /**
-     * Cria a execução PENDING da hora, idempotente pela chave única (agent_id, run_date, run_hour): várias instâncias
+     * Cria a execução PENDING da hora, idempotente pela chave única (company_id, agent_id, run_date, run_hour): várias instâncias
      * ou varreduras na mesma hora não duplicam. Retorna 1 quando inseriu.
      */
     @Modifying
@@ -30,8 +30,13 @@ interface ProactiveRunRepository : CrudRepository<ProactiveRunEntity, Long> {
         @Param("now") now: Instant,
     ): Int
 
-    @Query("SELECT COUNT(*) > 0 FROM proactive_run WHERE agent_id = :agentId AND run_date = :runDate AND run_hour = :runHour")
-    fun exists(@Param("agentId") agentId: Long, @Param("runDate") runDate: LocalDate, @Param("runHour") runHour: Int): Boolean
+    @Query("SELECT COUNT(*) > 0 FROM proactive_run WHERE company_id = :companyId AND agent_id = :agentId AND run_date = :runDate AND run_hour = :runHour")
+    fun exists(
+        @Param("companyId") companyId: String,
+        @Param("agentId") agentId: Long,
+        @Param("runDate") runDate: LocalDate,
+        @Param("runHour") runHour: Int,
+    ): Boolean
 
     @Query(
         """SELECT * FROM proactive_run
@@ -98,17 +103,23 @@ interface ProactiveRunRepository : CrudRepository<ProactiveRunEntity, Long> {
     )
     fun resetStale(@Param("before") before: Instant, @Param("now") now: Instant): Int
 
-    /** Execução concluída (DONE ou FAILED) mais recente do agente. */
+    /** Execução concluída (DONE ou FAILED) mais recente do agente na empresa. */
     @Query(
-        """SELECT * FROM proactive_run WHERE agent_id = :agentId AND status IN ('DONE', 'FAILED')
+        """SELECT * FROM proactive_run
+           WHERE company_id = :companyId AND agent_id = :agentId AND status IN ('DONE', 'FAILED')
            ORDER BY run_date DESC, run_hour DESC LIMIT 1"""
     )
-    fun findLatestFinished(@Param("agentId") agentId: Long): ProactiveRunEntity?
+    fun findLatestFinished(@Param("companyId") companyId: String, @Param("agentId") agentId: Long): ProactiveRunEntity?
 
     /** Última execução DONE do dia mais recente antes de `before` que tenha alguma. */
     @Query(
-        """SELECT * FROM proactive_run WHERE agent_id = :agentId AND status = 'DONE' AND run_date < :before
+        """SELECT * FROM proactive_run
+           WHERE company_id = :companyId AND agent_id = :agentId AND status = 'DONE' AND run_date < :before
            ORDER BY run_date DESC, run_hour DESC LIMIT 1"""
     )
-    fun findLastDoneBefore(@Param("agentId") agentId: Long, @Param("before") before: LocalDate): ProactiveRunEntity?
+    fun findLastDoneBefore(
+        @Param("companyId") companyId: String,
+        @Param("agentId") agentId: Long,
+        @Param("before") before: LocalDate,
+    ): ProactiveRunEntity?
 }

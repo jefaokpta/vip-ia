@@ -30,7 +30,7 @@ data class ProactiveLatestResponse(
     val previousDay: ProactiveRunView?,
 )
 
-/** Resultados dos agentes proativos da empresa para a tela inicial (todos os supervisores com módulo IA veem todos). */
+/** Resultados dos agentes proativos ligados na empresa para a tela inicial (todos os supervisores com módulo IA veem todos). */
 @RestController
 @RequestMapping("/proactive-runs")
 class ProactiveRunController(
@@ -44,8 +44,8 @@ class ProactiveRunController(
     fun latest(@AuthenticationPrincipal user: UserPrincipal): List<ProactiveLatestResponse> {
         val today = LocalDate.ofInstant(clock.instant(), PROACTIVE_ZONE)
         return agentRepository.findActiveProactiveOf(user.companyId).mapNotNull { agent ->
-            val latest = runRepository.findLatestFinished(agent.id!!) ?: return@mapNotNull null
-            val previous = if (latest.runDate == today) runRepository.findLastDoneBefore(agent.id, today) else null
+            val latest = runRepository.findLatestFinished(user.companyId, agent.id!!) ?: return@mapNotNull null
+            val previous = if (latest.runDate == today) runRepository.findLastDoneBefore(user.companyId, agent.id, today) else null
             ProactiveLatestResponse(agent.id, agent.name, latest.toView(), previous?.toView())
         }
     }

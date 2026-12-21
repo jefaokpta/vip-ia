@@ -42,7 +42,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     A[A cada minuto] --> B{Agente proativo ativo com a hora e o dia atuais marcados?}
-    B -->|sim| C[proactive_run PENDING - uma por agente, dia e hora]
+    B -->|sim| C[proactive_run PENDING - uma por empresa que ligou, agente, dia e hora]
     C --> D[Respostas DONE do agente de origem nas chamadas de 00h até a hora marcada]
     D -->|nenhuma| E[DONE sem chamar o LLM: Sem respostas analisadas]
     D -->|origem inativa ou invisível| X[FAILED com mensagem]
@@ -52,7 +52,7 @@ flowchart TD
 ```
 
 1. **Agendamento** (`ProactiveRunEnqueuer`): a cada minuto cria a execução da hora atual para os proativos que
-   marcaram essa hora e esse dia. A chave única (agente, dia, hora) garante uma execução só, mesmo com várias
+   marcaram essa hora e esse dia, uma por empresa que os ligou. A chave única (empresa, agente, dia, hora) garante uma execução só, mesmo com várias
    instâncias. Horas perdidas com o serviço parado não são recuperadas.
 2. **Janela**: sempre **desde 00h do dia** até a hora marcada. Às 18h, entra o dia inteiro até as 18h.
 3. **Coleta** (`ProactiveSourceRepository`): respostas concluídas do agente de origem, só da empresa, pela hora de
@@ -90,7 +90,11 @@ cadastro do usuário (Novo/Editar usuário → Módulos).
 - **Público**: todas as empresas veem, mas só a dona edita ou exclui. As outras podem **Copiar**, criando uma cópia
   privada e editável.
 - **Plataforma**: agentes sem empresa dona (como o Resumo), visíveis a todas.
-- Proativo é sempre privado e não pode ser copiado.
+- **Proativo** segue as mesmas regras. Para ser público, o agente de origem também precisa ser público ou da
+  plataforma. Outra empresa pode ligá-lo como está (mesmo prompt, origem, horários e dias) ou copiá-lo; a cópia nasce
+  desligada, para revisão.
+- Cada empresa que liga um proativo tem a própria execução, só com as chamadas dela; o resultado aparece só na tela
+  inicial dela e o custo é registrado para ela.
 
 ### Desativar ou excluir
 
@@ -115,6 +119,8 @@ cadastro do usuário (Novo/Editar usuário → Módulos).
 3. **Agente de origem**: um agente por chamada que já esteja no automático (por exemplo, o Resumo). Para analisar só
    chamadas de entrada, escolha um agente de origem cujo automático esteja em **Entrada**.
 4. **Horários** (01h a 23h) e **Dias da semana**.
+5. O proativo novo já nasce ligado na empresa dona. Na lista, a coluna **Automático** tem **Ligado / Desativado**; se o
+   agente de origem estiver desativado na empresa, a tela oferece ligar os dois (a origem entra como **Ambas**).
 
 ## Modelos, preço e custo
 
@@ -135,6 +141,7 @@ cadastro do usuário (Novo/Editar usuário → Módulos).
 | Agente por chamada desativado ou desligado do automático antes de rodar | FAILED ("Agente inativo ou desvinculado") |
 | Transcrição sem falas | FAILED |
 | Proativo sem respostas no dia | DONE, "Sem respostas analisadas até HH" (LLM não é chamado) |
+| Proativo desativado ou desligado do automático antes de rodar | FAILED ("Agente proativo inativo ou desligado") |
 | Agente de origem desativado, excluído ou invisível | FAILED; o painel mostra "Não foi possível gerar: …" |
 
 No detalhe da chamada, execuções com falha ficam ocultas; em andamento aparecem como "Em processamento".

@@ -21,11 +21,13 @@ data class AgentRequest(
     val outputSchema: String? = null,
     val visibility: AgentVisibility = AgentVisibility.PRIVATE,
     val active: Boolean = true,
-    /** PROACTIVE exige `sourceAgentId`, `scheduleHours` (1..23) e `scheduleDays` (1..7); é sempre PRIVATE e TEXT. */
+    /** PROACTIVE exige `sourceAgentId`, `scheduleHours` (1..23) e `scheduleDays` (1..7); é sempre TEXT. PUBLIC exige origem pública. */
     val kind: AgentKind = AgentKind.PER_CALL,
     val sourceAgentId: Long? = null,
     val scheduleHours: List<Int>? = null,
     val scheduleDays: List<Int>? = null,
+    /** Só na criação de PROACTIVE: já liga o agente na empresa dona. A cópia cria desligado, para revisão. */
+    val startAuto: Boolean = true,
 )
 
 /** `platform`: agente da plataforma; `editable`: o usuário pode editar/excluir; `autoEnabled`: ligado no automático da empresa;

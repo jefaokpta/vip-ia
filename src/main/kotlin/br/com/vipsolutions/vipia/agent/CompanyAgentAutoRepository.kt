@@ -38,18 +38,28 @@ interface CompanyAgentAutoRepository : Repository<CompanyAgentAutoEntity, String
     fun exists(@Param("companyId") companyId: String, @Param("agentId") agentId: Long): Boolean
 
     /**
-     * Ids dos agentes ativos no automático da empresa, ainda visíveis a ela (mesma regra de findVisibleTo) e
+     * Ids dos agentes por chamada ativos no automático da empresa, ainda visíveis a ela (mesma regra de findVisibleTo) e
      * configurados para a direção da chamada (`userfield`) ou para BOTH.
      */
     @Query(
         """SELECT c.agent_id FROM company_agent_auto c
            JOIN agent a ON a.id = c.agent_id
-           WHERE c.company_id = :companyId AND a.active = TRUE
+           WHERE c.company_id = :companyId AND a.active = TRUE AND a.kind = 'PER_CALL'
              AND (a.owner_company_id IS NULL OR a.owner_company_id = :companyId OR a.visibility = 'PUBLIC')
              AND (c.call_direction = 'BOTH' OR c.call_direction = :userfield)
            ORDER BY c.agent_id"""
     )
     fun activeAgentIdsFor(@Param("companyId") companyId: String, @Param("userfield") userfield: String): List<Long>
+
+    /** Vínculos de todas as empresas com proativos ativos e ainda visíveis a elas (quem roda na agenda). */
+    @Query(
+        """SELECT c.* FROM company_agent_auto c
+           JOIN agent a ON a.id = c.agent_id
+           WHERE a.kind = 'PROACTIVE' AND a.active = TRUE
+             AND (a.owner_company_id IS NULL OR a.owner_company_id = c.company_id OR a.visibility = 'PUBLIC')
+           ORDER BY c.agent_id, c.company_id"""
+    )
+    fun findActiveProactive(): List<CompanyAgentAutoEntity>
 
     /** Vínculos da empresa (qualquer direção), para mostrar a direção de cada agente na API. */
     @Query("SELECT * FROM company_agent_auto WHERE company_id = :companyId")

@@ -82,3 +82,9 @@ Rodar (com `--default-character-set=utf8mb4`):
 Rodar antes de subir a nova versão:
 
 1. `src/main/resources/db/migration/alter_agent_run_agent_name.sql` (coluna `agent_name` em `agent_run`, preenchida quando o agente é excluído)
+
+## 2026-12-21 — Agente proativo público
+
+Rodar antes de subir a nova versão (sem o vínculo do automático, os proativos existentes param de rodar):
+
+1. `src/main/resources/db/migration/alter_proactive_run_company.sql` (chave única de `proactive_run` passa a incluir `company_id`; liga os proativos existentes na empresa dona em `company_agent_auto`)

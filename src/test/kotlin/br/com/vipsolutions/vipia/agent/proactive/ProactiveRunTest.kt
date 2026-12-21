@@ -8,6 +8,8 @@ import br.com.vipsolutions.vipia.agent.AgentRunEntity
 import br.com.vipsolutions.vipia.agent.AgentRunRepository
 import br.com.vipsolutions.vipia.agent.AgentRunTrigger
 import br.com.vipsolutions.vipia.agent.AgentVisibility
+import br.com.vipsolutions.vipia.agent.CallDirection
+import br.com.vipsolutions.vipia.agent.CompanyAgentAutoRepository
 import br.com.vipsolutions.vipia.agent.LlmModelEntity
 import br.com.vipsolutions.vipia.agent.LlmModelRepository
 import br.com.vipsolutions.vipia.agent.LlmPriceLimitRepository
@@ -39,6 +41,7 @@ import java.time.ZoneOffset
 class ProactiveRunTest : IntegrationTest() {
 
     @Autowired lateinit var agentRepository: AgentRepository
+    @Autowired lateinit var autoRepository: CompanyAgentAutoRepository
     @Autowired lateinit var agentRunRepository: AgentRunRepository
     @Autowired lateinit var runRepository: ProactiveRunRepository
     @Autowired lateinit var sourceRepository: ProactiveSourceRepository
@@ -57,10 +60,10 @@ class ProactiveRunTest : IntegrationTest() {
     private val executor = mockk<AgentExecutor>()
     private val okResult = AgentExecutionResult("Assuntos: entrega", "vendor/model-a", 500, 80, BigDecimal("0.0012"))
 
-    private fun enqueuer() = ProactiveRunEnqueuer(agentRepository, runRepository, clock)
+    private fun enqueuer() = ProactiveRunEnqueuer(agentRepository, autoRepository, runRepository, clock)
 
     private fun processor(props: AgentProperties = properties) = ProactiveRunProcessor(
-        runRepository, agentRepository, sourceRepository, modelRepository, executor,
+        runRepository, agentRepository, autoRepository, sourceRepository, modelRepository, executor,
         platformPromptRepository, priceLimitRepository, completionService, props, clock,
     )
 
@@ -71,21 +74,31 @@ class ProactiveRunTest : IntegrationTest() {
         platformPromptRepository.save("Prompt por chamada", now)
     }
 
-    private fun source(company: String? = "100023", active: Boolean = true) = agentRepository.save(
+    private fun source(
+        company: String? = "100023",
+        active: Boolean = true,
+        visibility: AgentVisibility = AgentVisibility.PRIVATE,
+    ) = agentRepository.save(
         AgentEntity(
             ownerCompanyId = company, name = "Resumo", prompt = "Resuma", outputType = OutputType.TEXT,
-            visibility = AgentVisibility.PRIVATE, active = active, createdAt = now, updatedAt = now,
+            visibility = visibility, active = active, createdAt = now, updatedAt = now,
         )
     )
 
-    private fun proactive(sourceId: Long, hours: String = "8,10", days: String = "4", active: Boolean = true) =
+    private fun proactive(
+        sourceId: Long,
+        hours: String = "8,10",
+        days: String = "4",
+        active: Boolean = true,
+        visibility: AgentVisibility = AgentVisibility.PRIVATE,
+    ) =
         agentRepository.save(
             AgentEntity(
                 ownerCompanyId = "100023", name = "Assuntos", prompt = "Quais os assuntos?", outputType = OutputType.TEXT,
-                visibility = AgentVisibility.PRIVATE, active = active, kind = AgentKind.PROACTIVE, version = 3,
+                visibility = visibility, active = active, kind = AgentKind.PROACTIVE, version = 3,
                 sourceAgentId = sourceId, scheduleHours = hours, scheduleDays = days, createdAt = now, updatedAt = now,
             )
-        )
+        ).also { autoRepository.link("100023", it.id!!, CallDirection.BOTH, now) }
 
     private var recordSeq = 0
 
@@ -215,6 +228,46 @@ class ProactiveRunTest : IntegrationTest() {
         val run = onlyRun()
         assertEquals(TranscriptionStatus.FAILED, run.status)
         assertTrue(run.lastError!!.contains("origem"))
+        verify(exactly = 0) { executor.execute(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `proativo publico roda uma vez por empresa que ligou, com as chamadas e o custo dela`() {
+        val src = source(visibility = AgentVisibility.PUBLIC).id!!
+        val p = proactive(src, visibility = AgentVisibility.PUBLIC)
+        autoRepository.link("999", p.id!!, CallDirection.BOTH, now)
+        answer(src, "2026-12-17T12:00:00Z", "Da dona")
+        answer(src, "2026-12-17T12:00:00Z", "Da outra", company = "999")
+        val contents = mutableListOf<String>()
+        every { executor.execute(any(), any(), capture(contents), any(), any()) } returns okResult
+
+        assertEquals(2, enqueuer().enqueueDue())
+        assertEquals(0, enqueuer().enqueueDue())
+        processor().processDueTasks()
+
+        assertEquals(setOf("100023", "999"), runRepository.findAll().map { it.companyId }.toSet())
+        assertEquals(setOf("Chamada 09:00 — Da dona", "Chamada 09:00 — Da outra"), contents.toSet())
+        assertEquals(setOf("100023", "999"), usageRepository.findAll().map { it.companyId }.toSet())
+    }
+
+    @Test
+    fun `agendador ignora empresa que desligou ou que nao ve mais o agente`() {
+        val p = proactive(source().id!!)
+        autoRepository.link("999", p.id!!, CallDirection.BOTH, now) // privado de outra empresa
+        autoRepository.unlink("100023", p.id!!)
+
+        assertEquals(0, enqueuer().enqueueDue())
+    }
+
+    @Test
+    fun `execucao na fila falha se a empresa desligou o proativo`() {
+        val p = proactive(source().id!!)
+        enqueuer().enqueueDue()
+        autoRepository.unlink("100023", p.id!!)
+
+        processor().processDueTasks()
+
+        assertEquals(TranscriptionStatus.FAILED, onlyRun().status)
         verify(exactly = 0) { executor.execute(any(), any(), any(), any(), any()) }
     }
 }

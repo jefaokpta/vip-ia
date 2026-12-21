@@ -3,6 +3,7 @@ package br.com.vipsolutions.vipia.agent.proactive
 import br.com.vipsolutions.vipia.agent.AgentKind
 import br.com.vipsolutions.vipia.agent.AgentProperties
 import br.com.vipsolutions.vipia.agent.AgentRepository
+import br.com.vipsolutions.vipia.agent.CompanyAgentAutoRepository
 import br.com.vipsolutions.vipia.agent.LlmModelRepository
 import br.com.vipsolutions.vipia.agent.LlmPriceLimitRepository
 import br.com.vipsolutions.vipia.agent.PlatformPromptRepository
@@ -25,6 +26,7 @@ import java.time.format.DateTimeFormatter
 class ProactiveRunProcessor(
     private val runRepository: ProactiveRunRepository,
     private val agentRepository: AgentRepository,
+    private val autoRepository: CompanyAgentAutoRepository,
     private val sourceRepository: ProactiveSourceRepository,
     private val modelRepository: LlmModelRepository,
     private val executor: AgentExecutor,
@@ -58,8 +60,8 @@ class ProactiveRunProcessor(
         if (runRepository.claim(id, clock.instant()) == 0) return
         try {
             val agent = agentRepository.findByIdVisibleTo(run.agentId, run.companyId)
-            if (agent == null || agent.kind != AgentKind.PROACTIVE) {
-                registerFailure(run, "Agente proativo inativo", retryable = false)
+            if (agent == null || agent.kind != AgentKind.PROACTIVE || !autoRepository.exists(run.companyId, run.agentId)) {
+                registerFailure(run, "Agente proativo inativo ou desligado", retryable = false)
                 return
             }
             val sourceId = agent.sourceAgentId

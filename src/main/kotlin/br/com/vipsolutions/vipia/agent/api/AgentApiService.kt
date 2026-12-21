@@ -71,7 +71,10 @@ class AgentApiService(
                 updatedAt = now,
             )
         )
-        return saved.toResponse(user, autoDirection = null)
+        // Proativo já nasce ligado na empresa dona; por chamada continua sendo ligado na lista.
+        val autoStart = request.kind == AgentKind.PROACTIVE && request.startAuto
+        if (autoStart) autoRepository.link(user.companyId, saved.id!!, CallDirection.BOTH, now)
+        return saved.toResponse(user, if (autoStart) CallDirection.BOTH else null)
     }
 
     /** `version` só sobe quando muda o que afeta o resultado: prompt, tipo, labels ou schema. */
@@ -90,6 +93,7 @@ class AgentApiService(
         val outputSchema = kind.outputSchema
         val changedOutput = request.prompt != current.prompt || kind.outputType != current.outputType ||
             outputLabels != current.outputLabels || outputSchema != current.outputSchema || request.kind != current.kind
+        val now = Instant.now(clock)
         val saved = repository.save(
             current.copy(
                 name = request.name.trim(),
@@ -105,9 +109,14 @@ class AgentApiService(
                 scheduleHours = kind.scheduleHours,
                 scheduleDays = kind.scheduleDays,
                 version = if (changedOutput) current.version + 1 else current.version,
-                updatedAt = Instant.now(clock),
+                updatedAt = now,
             )
         )
+        if (request.kind != current.kind) {
+            // O vínculo muda de sentido com o tipo (toda chamada x horários): ninguém herda o que ligou antes.
+            autoRepository.unlinkAll(id)
+            if (request.kind == AgentKind.PROACTIVE) autoRepository.link(user.companyId, id, CallDirection.BOTH, now)
+        }
         return saved.toResponse(user, autoRepository.directionOf(user.companyId, id))
     }
 
@@ -123,11 +132,15 @@ class AgentApiService(
         repository.deleteById(id)
     }
 
+    /** Proativo não tem direção (vem do agente de origem): grava sempre BOTH e exige origem disponível à empresa. */
     @Transactional
     fun enableAuto(user: UserPrincipal, id: Long, direction: CallDirection) {
         val agent = visibleOrNotFound(user, id)
-        if (agent.kind == AgentKind.PROACTIVE) badRequest("Agente proativo nao usa o automatico por chamada")
-        autoRepository.link(user.companyId, id, direction, Instant.now(clock))
+        val proactive = agent.kind == AgentKind.PROACTIVE
+        if (proactive && agent.sourceAgentId?.let { repository.findByIdVisibleTo(it, user.companyId) } == null) {
+            badRequest("Agente de origem inativo ou indisponivel para a empresa")
+        }
+        autoRepository.link(user.companyId, id, if (proactive) CallDirection.BOTH else direction, Instant.now(clock))
     }
 
     @Transactional
@@ -176,7 +189,7 @@ class AgentApiService(
         val scheduleDays: String?,
     )
 
-    /** PER_CALL ignora os campos de agenda; PROACTIVE valida origem e agenda e força PRIVATE + TEXT. */
+    /** PER_CALL ignora os campos de agenda; PROACTIVE valida origem e agenda e força TEXT. */
     private fun kindFields(user: UserPrincipal, request: AgentRequest, selfId: Long?): KindFields {
         if (request.kind == AgentKind.PER_CALL) {
             return KindFields(
@@ -188,12 +201,15 @@ class AgentApiService(
         if (sourceId == selfId) badRequest("Agente proativo nao pode ser origem de si mesmo")
         val source = repository.findByIdVisibleTo(sourceId, user.companyId) ?: badRequest("Agente de origem nao encontrado")
         if (source.kind != AgentKind.PER_CALL) badRequest("Agente de origem deve ser por chamada")
+        if (request.visibility == AgentVisibility.PUBLIC && source.ownerCompanyId != null && source.visibility != AgentVisibility.PUBLIC) {
+            badRequest("Agente proativo publico exige agente de origem publico ou da plataforma")
+        }
         val hours = request.scheduleHours.orEmpty().distinct().sorted()
         val days = request.scheduleDays.orEmpty().distinct().sorted()
         if (hours.isEmpty() || hours.any { it !in 1..23 }) badRequest("scheduleHours deve ter horas entre 1 e 23")
         if (days.isEmpty() || days.any { it !in 1..7 }) badRequest("scheduleDays deve ter dias entre 1 e 7")
         return KindFields(
-            OutputType.TEXT, null, null, AgentVisibility.PRIVATE, sourceId,
+            OutputType.TEXT, null, null, request.visibility, sourceId,
             hours.joinToString(","), days.joinToString(","),
         )
     }

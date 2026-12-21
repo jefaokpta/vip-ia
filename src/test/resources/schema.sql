@@ -152,5 +152,5 @@ CREATE TABLE IF NOT EXISTS proactive_run
     cost            DECIMAL(18, 10),
     created_at      TIMESTAMP(3)   NOT NULL,
     updated_at      TIMESTAMP(3)   NOT NULL,
-    CONSTRAINT uk_proactive_run UNIQUE (agent_id, run_date, run_hour)
+    CONSTRAINT uk_proactive_run UNIQUE (company_id, agent_id, run_date, run_hour)
 );

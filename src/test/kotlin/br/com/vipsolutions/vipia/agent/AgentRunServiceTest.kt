@@ -131,4 +131,12 @@ class AgentRunServiceTest : IntegrationTest() {
         assertEquals(CallDirection.OUTBOUND, autoRepository.directionOf("100023", a.id!!))
         assertEquals(1, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM company_agent_auto", Int::class.java))
     }
+
+    @Test
+    fun `proativo ligado na empresa nao entra na fila por chamada`() {
+        val proativo = agentRepository.save(agent().copy(kind = AgentKind.PROACTIVE))
+        autoRepository.link("100023", proativo.id!!, CallDirection.BOTH, NOW)
+
+        assertEquals(0, service.enqueueAutoRuns("100023", 10, "OUTBOUND", NOW))
+    }
 }

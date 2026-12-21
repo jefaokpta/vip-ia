@@ -4,14 +4,18 @@ import br.com.vipsolutions.vipia.agent.AgentEntity
 import br.com.vipsolutions.vipia.agent.AgentKind
 import br.com.vipsolutions.vipia.agent.AgentRepository
 import br.com.vipsolutions.vipia.agent.AgentVisibility
+import br.com.vipsolutions.vipia.agent.CallDirection
+import br.com.vipsolutions.vipia.agent.CompanyAgentAutoRepository
 import br.com.vipsolutions.vipia.agent.OutputType
 import br.com.vipsolutions.vipia.support.IntegrationTest
 import br.com.vipsolutions.vipia.support.TestTokens
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.ResultActions
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
@@ -21,6 +25,7 @@ import java.time.Instant
 class ProactiveAgentApiTest : IntegrationTest() {
 
     @Autowired lateinit var repository: AgentRepository
+    @Autowired lateinit var autoRepository: CompanyAgentAutoRepository
 
     private val now = Instant.parse("2026-12-17T10:00:00Z")
 
@@ -51,7 +56,7 @@ class ProactiveAgentApiTest : IntegrationTest() {
     @Test
     fun `cria agente proativo privado com origem, horas e dias`() {
         val src = source()
-        postAgent(proactive(src.id!!, extra = ""","visibility":"PUBLIC","outputType":"JSON""""))
+        postAgent(proactive(src.id!!, extra = ""","outputType":"JSON""""))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.kind").value("PROACTIVE"))
             .andExpect(jsonPath("$.sourceAgentId").value(src.id!!))
@@ -96,9 +101,69 @@ class ProactiveAgentApiTest : IntegrationTest() {
     }
 
     @Test
-    fun `proativo nao liga automatico por chamada`() {
-        val id = postAgentId(proactive(source().id!!))
-        mockMvc.perform(put("/agents/$id/auto").header("Authorization", admin())).andExpect(status().isBadRequest)
+    fun `proativo novo nasce ligado na empresa dona e startAuto false cria desligado`() {
+        val src = source().id!!
+        postAgent(proactive(src)).andExpect(jsonPath("$.autoEnabled").value(true))
+        postAgent(proactive(src, extra = ",\"startAuto\":false"))
+            .andExpect(status().isOk).andExpect(jsonPath("$.autoEnabled").value(false))
+    }
+
+    @Test
+    fun `proativo publico exige origem publica ou da plataforma`() {
+        val public = ",\"visibility\":\"PUBLIC\""
+        postAgent(proactive(source().id!!, extra = public)).andExpect(status().isBadRequest)
+        postAgent(proactive(source(visibility = AgentVisibility.PUBLIC).id!!, extra = public))
+            .andExpect(status().isOk).andExpect(jsonPath("$.visibility").value("PUBLIC"))
+        postAgent(proactive(source(owner = null).id!!, extra = public))
+            .andExpect(status().isOk).andExpect(jsonPath("$.visibility").value("PUBLIC"))
+    }
+
+    @Test
+    fun `outra empresa liga e desliga proativo publico, sempre em BOTH`() {
+        val src = source(visibility = AgentVisibility.PUBLIC)
+        val id = postAgentId(proactive(src.id!!, extra = ",\"visibility\":\"PUBLIC\""))
+        mockMvc.perform(
+            put("/agents/$id/auto").header("Authorization", admin("B"))
+                .contentType(MediaType.APPLICATION_JSON).content("""{"direction":"INBOUND"}""")
+        ).andExpect(status().isNoContent)
+        assertEquals(CallDirection.BOTH, autoRepository.directionOf("B", id))
+
+        mockMvc.perform(delete("/agents/$id/auto").header("Authorization", admin("B"))).andExpect(status().isNoContent)
+        assertFalse(autoRepository.exists("B", id))
+        assertEquals(CallDirection.BOTH, autoRepository.directionOf("A", id))
+    }
+
+    @Test
+    fun `nao liga proativo cuja origem deixou de ser visivel a empresa`() {
+        val src = source(visibility = AgentVisibility.PUBLIC)
+        val id = postAgentId(proactive(src.id!!, extra = ",\"visibility\":\"PUBLIC\""))
+        repository.save(src.copy(visibility = AgentVisibility.PRIVATE))
+        mockMvc.perform(put("/agents/$id/auto").header("Authorization", admin("B"))).andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `mudar o tipo desfaz os vinculos de todas as empresas`() {
+        // sem isso, um proativo que virasse por chamada passaria a rodar em toda chamada de quem o ligou
+        val src = source(visibility = AgentVisibility.PUBLIC)
+        val id = postAgentId(proactive(src.id!!, extra = ",\"visibility\":\"PUBLIC\""))
+        mockMvc.perform(put("/agents/$id/auto").header("Authorization", admin("B"))).andExpect(status().isNoContent)
+
+        putAgent(id, """{"name":"Assuntos","prompt":"p","kind":"PER_CALL","visibility":"PUBLIC"}""")
+            .andExpect(status().isOk).andExpect(jsonPath("$.autoEnabled").value(false))
+        assertFalse(autoRepository.exists("B", id))
+
+        mockMvc.perform(put("/agents/$id/auto").header("Authorization", admin("B"))).andExpect(status().isNoContent)
+        putAgent(id, proactive(src.id!!, extra = ",\"visibility\":\"PUBLIC\""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.autoEnabled").value(true))
+        assertFalse(autoRepository.exists("B", id))
+    }
+
+    @Test
+    fun `editar sem mudar o tipo nao religa proativo desligado`() {
+        val src = source().id!!
+        val id = postAgentId(proactive(src))
+        mockMvc.perform(delete("/agents/$id/auto").header("Authorization", admin())).andExpect(status().isNoContent)
+        putAgent(id, proactive(src, hours = "[9]")).andExpect(status().isOk).andExpect(jsonPath("$.autoEnabled").value(false))
     }
 
     @Test

@@ -4,6 +4,8 @@ import br.com.vipsolutions.vipia.agent.AgentEntity
 import br.com.vipsolutions.vipia.agent.AgentKind
 import br.com.vipsolutions.vipia.agent.AgentRepository
 import br.com.vipsolutions.vipia.agent.AgentVisibility
+import br.com.vipsolutions.vipia.agent.CallDirection
+import br.com.vipsolutions.vipia.agent.CompanyAgentAutoRepository
 import br.com.vipsolutions.vipia.agent.OutputType
 import br.com.vipsolutions.vipia.support.IntegrationTest
 import br.com.vipsolutions.vipia.support.TestTokens
@@ -20,6 +22,7 @@ import java.time.LocalDate
 class ProactiveRunControllerTest : IntegrationTest() {
 
     @Autowired lateinit var agentRepository: AgentRepository
+    @Autowired lateinit var autoRepository: CompanyAgentAutoRepository
     @Autowired lateinit var runRepository: ProactiveRunRepository
 
     private val now = Instant.parse("2026-12-17T13:00:00Z")
@@ -31,13 +34,18 @@ class ProactiveRunControllerTest : IntegrationTest() {
     private fun supervisor() = TestTokens.bearer("A", supervisorRoles, listOf("PABX"))
     private fun admin() = TestTokens.bearer("A", listOf("ROLE_COMPANY_ADMIN"))
 
-    private fun proactive(company: String = "A", name: String = "Assuntos", active: Boolean = true) = agentRepository.save(
+    private fun proactive(
+        company: String = "A",
+        name: String = "Assuntos",
+        active: Boolean = true,
+        visibility: AgentVisibility = AgentVisibility.PRIVATE,
+    ) = agentRepository.save(
         AgentEntity(
             ownerCompanyId = company, name = name, prompt = "p", outputType = OutputType.TEXT,
-            visibility = AgentVisibility.PRIVATE, active = active, kind = AgentKind.PROACTIVE, sourceAgentId = 1,
+            visibility = visibility, active = active, kind = AgentKind.PROACTIVE, sourceAgentId = 1,
             scheduleHours = "8", scheduleDays = "1", createdAt = now, updatedAt = now,
         )
-    )
+    ).also { autoRepository.link(company, it.id!!, CallDirection.BOTH, now) }
 
     private fun run(
         agent: AgentEntity,
@@ -45,9 +53,10 @@ class ProactiveRunControllerTest : IntegrationTest() {
         hour: Int,
         status: TranscriptionStatus = TranscriptionStatus.DONE,
         text: String? = "r-$date-$hour",
+        company: String = agent.ownerCompanyId!!,
     ) = runRepository.save(
         ProactiveRunEntity(
-            companyId = agent.ownerCompanyId!!, agentId = agent.id!!, agentVersion = 1, runDate = date, runHour = hour,
+            companyId = company, agentId = agent.id!!, agentVersion = 1, runDate = date, runHour = hour,
             status = status, nextAttemptAt = now, resultText = text, sourceCount = 3, sourceTotal = 4,
             lastError = if (status == TranscriptionStatus.FAILED) "erro" else null, createdAt = now, updatedAt = now,
         )
@@ -108,5 +117,37 @@ class ProactiveRunControllerTest : IntegrationTest() {
         mockMvc.perform(get("/proactive-runs/latest").header("Authorization", TestTokens.bearer("A", listOf("ROLE_COMPANY_USER"), listOf("IA"))))
             .andExpect(status().isForbidden)
         mockMvc.perform(get("/proactive-runs/latest")).andExpect(status().isUnauthorized)
+    }
+
+    @Test
+    fun `cada empresa ve so as proprias execucoes de um proativo publico`() {
+        val a = proactive(visibility = AgentVisibility.PUBLIC)
+        run(a, today, 8, text = "da A")
+        run(a, yesterday, 18, text = "ontem da A")
+        run(a, today, 7, text = "da B", company = "B")
+
+        // B ainda não ligou o agente
+        mockMvc.perform(get("/proactive-runs/latest").header("Authorization", supervisorIa("B")))
+            .andExpect(jsonPath("$", hasSize<Any>(0)))
+
+        autoRepository.link("B", a.id!!, CallDirection.BOTH, now)
+        mockMvc.perform(get("/proactive-runs/latest").header("Authorization", supervisorIa("B")))
+            .andExpect(jsonPath("$", hasSize<Any>(1)))
+            .andExpect(jsonPath("$[0].latest.resultText").value("da B"))
+            .andExpect(jsonPath("$[0].previousDay").doesNotExist())
+        mockMvc.perform(get("/proactive-runs/latest").header("Authorization", supervisorIa()))
+            .andExpect(jsonPath("$[0].latest.resultText").value("da A"))
+            .andExpect(jsonPath("$[0].previousDay.resultText").value("ontem da A"))
+    }
+
+    @Test
+    fun `proativo publico que virou privado some da outra empresa`() {
+        val a = proactive(visibility = AgentVisibility.PUBLIC)
+        autoRepository.link("B", a.id!!, CallDirection.BOTH, now)
+        run(a, today, 7, company = "B")
+        agentRepository.save(a.copy(visibility = AgentVisibility.PRIVATE))
+
+        mockMvc.perform(get("/proactive-runs/latest").header("Authorization", supervisorIa("B")))
+            .andExpect(jsonPath("$", hasSize<Any>(0)))
     }
 }
