@@ -121,6 +121,7 @@ CREATE TABLE IF NOT EXISTS agent_run
 );
 CREATE INDEX IF NOT EXISTS idx_agent_run_due ON agent_run (status, next_attempt_at);
 CREATE INDEX IF NOT EXISTS idx_agent_run_transcription ON agent_run (transcription_id);
+CREATE INDEX IF NOT EXISTS idx_agent_run_agent ON agent_run (agent_id);
 
 CREATE TABLE IF NOT EXISTS platform_prompt
 (

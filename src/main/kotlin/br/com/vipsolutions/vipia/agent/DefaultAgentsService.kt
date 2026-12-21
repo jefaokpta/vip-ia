@@ -7,7 +7,7 @@ import java.sql.Timestamp
 import java.time.Clock
 
 /**
- * Agentes fixos da plataforma (`alter_builtin_agents.sql`): toda empresa com IA começa com eles ativados. Não podem ser
+ * Agentes fixos da plataforma (`seed_agents.sql`): toda empresa com IA começa com eles ativados. Não podem ser
  * excluídos, desativados nem ficar privados; cada empresa pode desligá-los no próprio automático.
  */
 object BuiltInAgents {

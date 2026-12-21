@@ -38,7 +38,7 @@ HTTP (JWT do manager)
 - O `usage_record` é controle interno de consumo; a IA é vendida por assinatura e a tarifação de chamadas é do manager.
 - Uma única instância do vip-ia por banco (`StuckTranscriptionRecovery` devolve todo `PROCESSING` para `RETRY` no boot).
 - Horários sempre pelo bean `Clock` (UTC).
-- Schema sem Flyway: migrations em `src/main/resources/db/migration` não são editadas, só acrescentadas (exceção única: a troca de provedor de transcrição de 2026-12-14, com vip-ia fora de produção; ver `docs/db-migrations-log.md`), e devem ser espelhadas em `src/test/resources/schema.sql`.
+- Schema sem Flyway: migrations em `src/main/resources/db/migration` não são editadas, só acrescentadas (depois de aplicadas em produção, são integradas aos `create_*.sql`; ver `docs/db-migrations-log.md`), e devem ser espelhadas em `src/test/resources/schema.sql`.
 - O contrato `IaCdrMessage` é espelhado no manager (golden file `src/test/resources/kafka-contracts/ia-cdr-message.json`).
 
 ## Global Side Effects

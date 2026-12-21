@@ -143,7 +143,8 @@ manager tem o contrato espelhado.
 - Spring Data **JDBC**, MySQL 8 próprio (não compartilhado com o manager).
 - Sem Flyway: `src/main/resources/db/migration/*.sql` é o **registro versionado** do schema
   (`create_<tabela>.sql` / `update_<descricao>.sql`); aplicar em produção é manual.
-- **Nunca altere um `.sql` já existente** — crie um novo arquivo para qualquer mudança.
+- **Nunca altere um `.sql` já existente** — crie um novo arquivo para qualquer mudança. Só depois de aplicado em
+  produção ele é integrado ao `create_*.sql` original e removido (anotar em `docs/db-migrations-log.md`).
 - `src/test/resources/schema.sql` é mantido **à mão**: reflita nele toda migration nova, ou os testes quebram.
 - Ao criar uma migration, registre um log com data e os scripts a rodar em produção.
 

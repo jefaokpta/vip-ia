@@ -183,8 +183,8 @@ No detalhe da chamada, execuções com falha ficam ocultas; em andamento aparece
 | Análise no detalhe da chamada | `frontend` `src/app/pabx/report/agent-runs.component.ts` |
 | Painel da tela inicial | `frontend` `src/app/ia/proactive-results.component.ts` |
 
-**Banco:** os scripts ficam em `vip-ia/src/main/resources/db/migration/` e a ordem de execução em produção está em
-`vip-ia/docs/db-migrations-log.md`.
+**Banco:** os scripts ficam em `vip-ia/src/main/resources/db/migration/` e o histórico do que já rodou em produção está
+em `vip-ia/docs/db-migrations-log.md`.
 
 **Deploy:** vip-pabx-manager, vip-ia e frontend juntos. Usuários já logados precisam entrar de novo para o token
 trazer o módulo IA.

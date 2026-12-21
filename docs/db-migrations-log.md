@@ -2,6 +2,22 @@
 
 Scripts a rodar manualmente no MySQL de produção do vip-ia, na ordem.
 
+**Nenhuma migration pendente.** Em 2026-12-21 todas as seções abaixo já estavam aplicadas no banco que será o de produção,
+e os scripts de alteração foram integrados aos originais e removidos do repo:
+
+| Script removido | Integrado em |
+|---|---|
+| `alter_cost_precision.sql` | `create_agent.sql`, `create_usage_record.sql` |
+| `alter_company_agent_auto_direction.sql` | `create_agent.sql` |
+| `create_proactive_agent.sql` | `create_agent.sql`, `create_proactive_run.sql`, `create_platform_prompt.sql` |
+| `alter_transcription_speakers.sql` | `create_transcription.sql`, `create_platform_prompt.sql` |
+| `alter_agent_run_agent_name.sql` | `create_agent.sql` |
+| `alter_proactive_run_company.sql` | `create_proactive_run.sql` |
+| `alter_builtin_agents.sql`, `seed_agent_resumo.sql` | `create_agent.sql`, `seed_agents.sql` |
+
+**Banco novo:** rodar todos os `create_*.sql` (qualquer ordem) e por último `seed_agents.sql`, trocando antes os ids de
+modelo, que são placeholders. As seções abaixo são histórico; não rodar em banco novo.
+
 ## 2026-10-15 — Fase 1 (transcrição)
 
 Pré-requisito: `CREATE DATABASE vip_ia CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`

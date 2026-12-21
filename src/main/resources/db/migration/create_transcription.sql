@@ -23,6 +23,10 @@ CREATE TABLE transcription
     raw_response        LONGTEXT      NULL,
     created_at          DATETIME(3)   NOT NULL,
     updated_at          DATETIME(3)   NOT NULL,
+    -- locutor -> nome inferido pelo LLM; speaker_status: NULL = não tentado, PROCESSING, DONE, FAILED
+    speaker_names       TEXT          NULL,
+    speaker_status      VARCHAR(20)   NULL,
+    speaker_status_at   DATETIME(3)   NULL,
     UNIQUE KEY uk_transcription_cdr_record (company_id, cdr_unique_id, record_name),
     INDEX idx_transcription_company_start (company_id, call_start_time),
     INDEX idx_transcription_due (status, next_attempt_at)

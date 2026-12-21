@@ -1,10 +1,4 @@
--- Agente proativo: roda em horas marcadas (horário de Brasília) sobre as respostas de outro agente no dia.
-ALTER TABLE agent
-    ADD COLUMN kind            VARCHAR(20)     NOT NULL DEFAULT 'PER_CALL' AFTER active,
-    ADD COLUMN source_agent_id BIGINT UNSIGNED NULL AFTER kind,
-    ADD COLUMN schedule_hours  VARCHAR(100)    NULL AFTER source_agent_id,
-    ADD COLUMN schedule_days   VARCHAR(30)     NULL AFTER schedule_hours;
-
+-- Execuções dos agentes proativos: uma por empresa que liga o agente, em cada horário marcado.
 CREATE TABLE proactive_run
 (
     id              BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
@@ -27,12 +21,7 @@ CREATE TABLE proactive_run
     cost            DECIMAL(18, 10) NULL,
     created_at      DATETIME(3)     NOT NULL,
     updated_at      DATETIME(3)     NOT NULL,
-    UNIQUE KEY uk_proactive_run (agent_id, run_date, run_hour),
+    UNIQUE KEY uk_proactive_run (company_id, agent_id, run_date, run_hour),
     INDEX idx_proactive_run_due (status, next_attempt_at),
     INDEX idx_proactive_run_company (company_id, agent_id)
 ) DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
-
--- System prompt dos agentes proativos (linha 2 de platform_prompt; a linha 1 é a dos agentes por chamada).
-INSERT INTO platform_prompt (id, content, updated_at)
-VALUES (2, 'Você receberá respostas de um agente sobre várias chamadas telefônicas do dia, uma por bloco. Responda sempre em português do Brasil.', NOW(3))
-ON DUPLICATE KEY UPDATE id = id;
