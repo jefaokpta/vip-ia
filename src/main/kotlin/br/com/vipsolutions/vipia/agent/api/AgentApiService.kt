@@ -3,11 +3,13 @@ package br.com.vipsolutions.vipia.agent.api
 import br.com.vipsolutions.vipia.agent.AgentEntity
 import br.com.vipsolutions.vipia.agent.AgentRepository
 import br.com.vipsolutions.vipia.agent.AgentRunRepository
+import br.com.vipsolutions.vipia.agent.BuiltInAgents
 import br.com.vipsolutions.vipia.agent.CallDirection
 import br.com.vipsolutions.vipia.agent.OutputType
 import br.com.vipsolutions.vipia.agent.AgentVisibility
 import br.com.vipsolutions.vipia.agent.AgentKind
 import br.com.vipsolutions.vipia.agent.CompanyAgentAutoRepository
+import br.com.vipsolutions.vipia.agent.DefaultAgentsService
 import br.com.vipsolutions.vipia.agent.api.dto.AgentRequest
 import br.com.vipsolutions.vipia.agent.api.dto.AgentResponse
 import br.com.vipsolutions.vipia.auth.UserPrincipal
@@ -21,20 +23,23 @@ import java.time.Instant
 
 /**
  * Regras da API de agentes. Visibilidade: plataforma, própria empresa ou PUBLIC. Edição: só o dono; agente da
- * plataforma só por `ROLE_SAAS_ADMIN`. Agente de outra empresa (mesmo PUBLIC) responde 404 na edição.
+ * plataforma só por `ROLE_SAAS_SUPPORT` ou `ROLE_SAAS_ADMIN`; os fixos (`BuiltInAgents`) nunca são excluídos. Agente de outra empresa (mesmo PUBLIC) responde 404 na edição.
  */
 @Service
 class AgentApiService(
     private val repository: AgentRepository,
     private val autoRepository: CompanyAgentAutoRepository,
+    private val defaultAgentsService: DefaultAgentsService,
     private val runRepository: AgentRunRepository,
     private val clock: Clock,
 ) {
 
     fun list(user: UserPrincipal): List<AgentResponse> {
+        // o módulo IA no token só existe se a empresa tem o serviço
+        if (IA_MODULE in user.modules) defaultAgentsService.ensure(user.companyId)
         val directions = autoRepository.findByCompany(user.companyId).associate { it.agentId to it.callDirection }
         // inativos só para quem pode editá-los (e reativar)
-        val inactive = if (user.isAdmin()) repository.findInactiveEditableBy(user.companyId, user.isSaasAdmin()) else emptyList()
+        val inactive = if (user.isAdmin()) repository.findInactiveEditableBy(user.companyId, user.editsPlatform()) else emptyList()
         return (repository.findVisibleTo(user.companyId) + inactive)
             .sortedWith(compareBy({ it.name }, { it.id }))
             .map { it.toResponse(user, directions[it.id]) }
@@ -83,6 +88,11 @@ class AgentApiService(
         val current = editableOrFail(user, id)
         validate(request)
         if (request.kind != current.kind) badRequest("O tipo do agente nao pode mudar depois de criado")
+        if (BuiltInAgents.contains(id) &&
+            (!request.active || request.visibility != AgentVisibility.PUBLIC || request.sourceAgentId != current.sourceAgentId)
+        ) {
+            badRequest("Agente fixo da plataforma: deve ficar ativo, publico e com a mesma origem")
+        }
         val kind = kindFields(user, request, selfId = id)
         val outputLabels = kind.outputLabels
         val outputSchema = kind.outputSchema
@@ -115,6 +125,8 @@ class AgentApiService(
     @Transactional
     fun delete(user: UserPrincipal, id: Long) {
         val current = editableOrFail(user, id)
+        if (BuiltInAgents.contains(id)) forbidden("Agente fixo da plataforma nao pode ser excluido")
+        if (current.ownerCompanyId == null && !user.isSaasAdmin()) forbidden("Agente de plataforma so pode ser excluido por SAAS_ADMIN")
         runRepository.keepAgentName(id, current.name)
         autoRepository.unlinkAll(id)
         repository.deleteById(id)
@@ -144,14 +156,14 @@ class AgentApiService(
     private fun readableOrNotFound(user: UserPrincipal, id: Long): AgentEntity =
         repository.findByIdVisibleTo(id, user.companyId)
             ?: repository.findById(id).orElse(null)
-                ?.takeIf { !it.active && user.isAdmin() && (it.ownerCompanyId == user.companyId || (it.ownerCompanyId == null && user.isSaasAdmin())) }
+                ?.takeIf { !it.active && user.isAdmin() && (it.ownerCompanyId == user.companyId || (it.ownerCompanyId == null && user.editsPlatform())) }
             ?: notFound()
 
     /** Inclui agentes inativos do próprio dono (para reativar); `findByIdVisibleTo` só devolve ativos. */
     private fun editableOrFail(user: UserPrincipal, id: Long): AgentEntity {
         val agent = repository.findById(id).orElse(null) ?: notFound()
         return when (agent.ownerCompanyId) {
-            null -> if (user.isSaasAdmin()) agent else forbidden("Agente de plataforma so pode ser alterado por SAAS_ADMIN")
+            null -> if (user.editsPlatform()) agent else forbidden("Agente de plataforma so pode ser alterado por SAAS_SUPPORT ou SAAS_ADMIN")
             user.companyId -> agent
             else -> notFound()
         }
@@ -223,7 +235,8 @@ class AgentApiService(
         version = version,
         active = active,
         platform = ownerCompanyId == null,
-        editable = if (ownerCompanyId == null) user.isSaasAdmin() else ownerCompanyId == user.companyId,
+        builtIn = BuiltInAgents.contains(id),
+        editable = if (ownerCompanyId == null) user.editsPlatform() else ownerCompanyId == user.companyId,
         autoEnabled = autoDirection != null,
         autoDirection = autoDirection,
         kind = kind,
@@ -236,6 +249,7 @@ class AgentApiService(
         csv.orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() }
 
     private fun UserPrincipal.isSaasAdmin() = "ROLE_SAAS_ADMIN" in roles
+    private fun UserPrincipal.editsPlatform() = isSaasAdmin() || "ROLE_SAAS_SUPPORT" in roles
     private fun UserPrincipal.isAdmin() = roles.any { it in ADMIN_ROLES }
 
     private fun notFound(): Nothing = throw ResponseStatusException(HttpStatus.NOT_FOUND, "Agente nao encontrado")
@@ -244,6 +258,7 @@ class AgentApiService(
 
     private companion object {
         const val MAX_NAME = 255
+        const val IA_MODULE = "IA"
         const val MAX_DESCRIPTION = 1000
         val JSON = JsonMapper.builder().build()
     }

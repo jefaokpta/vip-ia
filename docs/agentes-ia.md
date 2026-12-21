@@ -79,7 +79,8 @@ proativos da empresa.
 | --- | --- |
 | Ver a lista de agentes e o detalhe de um agente | Administrador da empresa, ou Supervisor+ com o módulo IA (só leitura) |
 | Criar, editar, excluir, copiar, ligar/desligar automático | Administrador da empresa (só nos agentes da própria empresa) |
-| Criar e editar agentes de plataforma | SAAS_ADMIN |
+| Criar e excluir agentes de plataforma | SAAS_ADMIN (os fixos não podem ser excluídos) |
+| Editar agentes de plataforma | SAAS_SUPPORT e SAAS_ADMIN |
 | System prompts e modelos LLM | SAAS_SUPPORT e SAAS_ADMIN (menu IA → System Prompt / Modelos LLM) |
 
 O menu **Serviços → IA → Agentes** só aparece se a empresa tem o serviço IA. O módulo de usuário **IA** é marcado no
@@ -96,6 +97,17 @@ cadastro do usuário (Novo/Editar usuário → Módulos).
   desligada, para revisão.
 - Cada empresa que liga um proativo tem a própria execução, só com as chamadas dela; o resultado aparece só na tela
   inicial dela e o custo é registrado para ela.
+
+### Agentes padrão (sem configuração)
+
+Dois agentes da plataforma são fixos: **Resumo da chamada** (id 1) e **Assunto mais falado do dia** (id 2, proativo com
+origem no resumo). Toda empresa com o serviço IA começa com os dois ativados, na primeira ligação recebida ou na primeira
+vez que alguém com o módulo IA abre a lista de agentes.
+
+- A ativação acontece **uma vez só** por empresa (`company_agent_defaults`). Se a empresa desligar, continua desligado.
+- Não podem ser excluídos, desativados nem ficar privados. SAAS_SUPPORT e SAAS_ADMIN editam nome, descrição, prompt,
+  horários e dias, e a mudança vale para todas as empresas.
+- Para adaptar, a empresa pode **Copiar** o agente e desligar o original.
 
 ### Desativar ou excluir
 

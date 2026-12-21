@@ -46,9 +46,10 @@ CREATE TABLE IF NOT EXISTS usage_record
     created_at    TIMESTAMP(3)   NOT NULL
 );
 
+-- Os ids 1 e 2 são dos agentes fixos da plataforma; os criados nos testes começam depois.
 CREATE TABLE IF NOT EXISTS agent
 (
-    id               BIGINT AUTO_INCREMENT PRIMARY KEY,
+    id               BIGINT AUTO_INCREMENT(1000) PRIMARY KEY,
     owner_company_id VARCHAR(255),
     name             VARCHAR(255)  NOT NULL,
     description      VARCHAR(1000),
@@ -85,6 +86,12 @@ CREATE TABLE IF NOT EXISTS company_agent_auto
     call_direction VARCHAR(10) NOT NULL DEFAULT 'BOTH',
     created_at TIMESTAMP(3) NOT NULL,
     PRIMARY KEY (company_id, agent_id)
+);
+
+CREATE TABLE IF NOT EXISTS company_agent_defaults
+(
+    company_id VARCHAR(255) PRIMARY KEY,
+    created_at TIMESTAMP(3) NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS agent_run

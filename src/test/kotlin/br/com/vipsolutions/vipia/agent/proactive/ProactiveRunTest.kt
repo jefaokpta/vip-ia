@@ -238,7 +238,7 @@ class ProactiveRunTest : IntegrationTest() {
         autoRepository.link("999", p.id!!, CallDirection.BOTH, now)
         answer(src, "2026-12-17T12:00:00Z", "Da dona")
         answer(src, "2026-12-17T12:00:00Z", "Da outra", company = "999")
-        val contents = mutableListOf<String>()
+        val contents = java.util.Collections.synchronizedList(mutableListOf<String>())
         every { executor.execute(any(), any(), capture(contents), any(), any()) } returns okResult
 
         assertEquals(2, enqueuer().enqueueDue())

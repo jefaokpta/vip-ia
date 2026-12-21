@@ -16,11 +16,14 @@ import java.time.Clock
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.util.concurrent.Executors
+import java.util.concurrent.Semaphore
 
 /**
  * Consome a fila de execuções proativas: reivindica cada uma, junta as respostas do agente de origem nas chamadas do
  * dia (00h até a hora da execução, Brasília) e chama o executor com o system prompt proativo. Mesmas regras de
- * tentativas do processador por chamada. Execuções rodam em sequência: são poucas por hora.
+ * tentativas do processador por chamada. Execuções rodam em paralelo até maxConcurrency, porque as de
+ * todas as empresas vencem na mesma hora.
  */
 @Service
 class ProactiveRunProcessor(
@@ -45,11 +48,20 @@ class ProactiveRunProcessor(
         val stale = runRepository.resetStale(now.minus(properties.stuckTimeout), now)
         if (stale > 0) logger.warn("$stale execucao(oes) proativa(s) presa(s) em PROCESSING devolvida(s) para RETRY")
         val due = runRepository.findDue(now, properties.batchSize)
-        due.forEach { run ->
-            try {
-                processOne(run)
-            } catch (e: Throwable) {
-                logger.error("proactive_run ${run.id} >> falha ao registrar resultado", e)
+        if (due.isEmpty()) return 0
+        val permits = Semaphore(properties.maxConcurrency)
+        Executors.newVirtualThreadPerTaskExecutor().use { pool ->
+            due.forEach { run ->
+                pool.submit {
+                    permits.acquire()
+                    try {
+                        processOne(run)
+                    } catch (e: Throwable) {
+                        logger.error("proactive_run ${run.id} >> falha ao registrar resultado", e)
+                    } finally {
+                        permits.release()
+                    }
+                }
             }
         }
         return due.size

@@ -89,3 +89,11 @@ Rodar com o vip-ia **parado**: parar, migrar, subir a nova versão. A versão an
 como automático por chamada e os rodaria em toda ligação; a nova, sem o vínculo, não roda os proativos existentes.
 
 1. `src/main/resources/db/migration/alter_proactive_run_company.sql` (chave única de `proactive_run` passa a incluir `company_id`; liga os proativos existentes na empresa dona em `company_agent_auto`)
+
+## 2026-12-21 — Agentes fixos da plataforma (ids 1 e 2)
+
+Rodar com `--default-character-set=utf8mb4`, depois de `alter_proactive_run_company.sql` e antes de subir a nova versão:
+
+1. `src/main/resources/db/migration/alter_builtin_agents.sql` (cria ou converte os agentes 1 "Resumo da chamada" e 2 "Assunto mais falado do dia" em agentes da plataforma; cria `company_agent_defaults`)
+
+Se os ids 1 ou 2 já forem de agentes de outro tipo, o script para na primeira consulta sem alterar nada.

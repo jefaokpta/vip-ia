@@ -1,5 +1,6 @@
 package br.com.vipsolutions.vipia.kafka
 
+import br.com.vipsolutions.vipia.agent.DefaultAgentsService
 import br.com.vipsolutions.vipia.kafka.message.IaCdrMessage
 import br.com.vipsolutions.vipia.transcription.TranscriptionTaskService
 import io.mockk.every
@@ -13,7 +14,8 @@ import tools.jackson.module.kotlin.jacksonObjectMapper
 class IaCdrListenerTest {
 
     private val taskService = mockk<TranscriptionTaskService>()
-    private val listener = IaCdrListener(IaCdrMessageParser(jacksonObjectMapper()), taskService)
+    private val defaultAgentsService = mockk<DefaultAgentsService>(relaxed = true)
+    private val listener = IaCdrListener(IaCdrMessageParser(jacksonObjectMapper()), taskService, defaultAgentsService)
 
     @Test
     fun `payload valido enfileira as gravacoes`() {
@@ -24,6 +26,7 @@ class IaCdrListenerTest {
         listener.onMessage(payload)
 
         assertEquals("1772633126.1880", captured.captured.uniqueId)
+        verify(exactly = 1) { defaultAgentsService.ensure(captured.captured.companyId) }
     }
 
     @Test

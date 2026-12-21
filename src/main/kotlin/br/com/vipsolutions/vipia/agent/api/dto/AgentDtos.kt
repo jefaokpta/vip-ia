@@ -44,6 +44,8 @@ data class AgentResponse(
     val version: Int,
     val active: Boolean,
     val platform: Boolean,
+    /** Agente fixo da plataforma: não pode ser excluído, desativado nem ficar privado. */
+    val builtIn: Boolean,
     val editable: Boolean,
     val autoEnabled: Boolean,
     val autoDirection: CallDirection?,
