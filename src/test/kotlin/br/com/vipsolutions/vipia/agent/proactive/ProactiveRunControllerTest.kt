@@ -14,6 +14,8 @@ import org.hamcrest.Matchers.hasSize
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.time.Instant
@@ -149,5 +151,51 @@ class ProactiveRunControllerTest : IntegrationTest() {
 
         mockMvc.perform(get("/proactive-runs/latest").header("Authorization", supervisorIa("B")))
             .andExpect(jsonPath("$", hasSize<Any>(0)))
+    }
+
+    private fun daily(auth: String, from: LocalDate = yesterday.minusDays(5), to: LocalDate = today) =
+        mockMvc.perform(get("/proactive-runs/daily?from=$from&to=$to").header("Authorization", auth))
+
+    @Test
+    fun `daily traz o ultimo resumo com conteudo de cada agente em cada dia do periodo`() {
+        val a = proactive(name = "Assuntos")
+        val b = proactive(name = "Elogios")
+        run(a, today, 8)
+        run(a, today, 10)
+        run(a, today, 12, status = TranscriptionStatus.FAILED, text = null)
+        runRepository.save(run(a, today, 11, text = null).copy(sourceCount = 0)) // sem respostas analisadas
+        run(b, today, 9)
+        run(a, yesterday, 18)
+        run(a, yesterday.minusDays(20), 18)
+
+        daily(supervisorIa()).andExpect(status().isOk)
+            .andExpect(jsonPath("$", hasSize<Any>(3)))
+            .andExpect(jsonPath("$[0].agentName").value("Assuntos"))
+            .andExpect(jsonPath("$[0].run.runDate").value(today.toString()))
+            .andExpect(jsonPath("$[0].run.runHour").value(10))
+            .andExpect(jsonPath("$[0].run.resultText").value("r-$today-10"))
+            .andExpect(jsonPath("$[1].agentName").value("Elogios"))
+            .andExpect(jsonPath("$[2].run.runDate").value(yesterday.toString()))
+    }
+
+    @Test
+    fun `daily so traz execucoes da propria empresa e mantem historico de agente desligado`() {
+        val a = proactive(visibility = AgentVisibility.PUBLIC)
+        run(a, today, 8, text = "da A")
+        run(a, today, 9, text = "da B", company = "B")
+        autoRepository.unlink("A", a.id!!)
+
+        daily(supervisorIa()).andExpect(jsonPath("$", hasSize<Any>(1))).andExpect(jsonPath("$[0].run.resultText").value("da A"))
+        daily(supervisorIa("B")).andExpect(jsonPath("$", hasSize<Any>(1))).andExpect(jsonPath("$[0].run.resultText").value("da B"))
+    }
+
+    @Test
+    fun `daily exige supervisor com modulo IA e periodo valido`() {
+        daily(supervisor()).andExpect(status().isForbidden)
+        daily(supervisorIa(), from = today, to = yesterday).andExpect(status().isBadRequest)
+        daily(supervisorIa(), from = today.minusDays(400)).andExpect(status().isBadRequest)
+        mockMvc.perform(
+            options("/proactive-runs/daily").header("Origin", "http://localhost:4200").header("Access-Control-Request-Method", "GET")
+        ).andExpect(header().string("Access-Control-Allow-Origin", "*"))
     }
 }

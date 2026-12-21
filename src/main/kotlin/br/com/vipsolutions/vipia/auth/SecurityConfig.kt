@@ -49,6 +49,7 @@ class SecurityConfig(private val filterToken: FilterToken) {
             registerCorsConfiguration("/internal/platform-prompt/proactive", config)
             registerCorsConfiguration("/internal/platform-prompt/speakers", config)
             registerCorsConfiguration("/proactive-runs/latest", config)
+            registerCorsConfiguration("/proactive-runs/daily", config)
             registerCorsConfiguration("/internal/llm-models", config)
             registerCorsConfiguration("/internal/llm-price-limit", config)
         }

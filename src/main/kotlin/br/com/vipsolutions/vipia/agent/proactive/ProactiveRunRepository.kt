@@ -122,4 +122,22 @@ interface ProactiveRunRepository : CrudRepository<ProactiveRunEntity, Long> {
         @Param("agentId") agentId: Long,
         @Param("before") before: LocalDate,
     ): ProactiveRunEntity?
+
+    /** Última execução DONE com respostas analisadas de cada agente em cada dia do período, do dia mais recente ao mais antigo. */
+    @Query(
+        """SELECT r.* FROM proactive_run r
+           WHERE r.company_id = :companyId AND r.run_date BETWEEN :from AND :to
+             AND r.status = 'DONE' AND r.source_count > 0
+             AND NOT EXISTS (
+                 SELECT 1 FROM proactive_run l
+                 WHERE l.company_id = r.company_id AND l.agent_id = r.agent_id AND l.run_date = r.run_date
+                   AND l.run_hour > r.run_hour AND l.status = 'DONE' AND l.source_count > 0
+             )
+           ORDER BY r.run_date DESC, r.agent_id"""
+    )
+    fun findLastOfEachDay(
+        @Param("companyId") companyId: String,
+        @Param("from") from: LocalDate,
+        @Param("to") to: LocalDate,
+    ): List<ProactiveRunEntity>
 }

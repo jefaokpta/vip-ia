@@ -73,6 +73,13 @@ proativos da empresa.
 - Quando já há resultado de hoje, o link **"Ver fechamento de DD/MM"** mostra no próprio painel a última execução do
   último dia anterior que teve uma (na segunda, a de sexta).
 
+## Relatório de chamadas (proativos)
+
+Acima da primeira chamada de cada dia aparece o **último resumo com respostas** de cada proativo naquele dia, recolhido;
+um clique abre o texto. Mesma regra de acesso da tela inicial. Dia sem resumo não mostra nada, e a linha some quando a
+tabela é ordenada por duração ou custo, que mistura os dias. É histórico: proativo desligado continua aparecendo nos
+dias em que rodou; o excluído, não.
+
 ## Quem pode o quê
 
 | Ação | Quem |
