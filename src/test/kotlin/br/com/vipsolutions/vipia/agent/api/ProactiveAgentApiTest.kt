@@ -142,23 +142,6 @@ class ProactiveAgentApiTest : IntegrationTest() {
     }
 
     @Test
-    fun `mudar o tipo desfaz os vinculos de todas as empresas`() {
-        // sem isso, um proativo que virasse por chamada passaria a rodar em toda chamada de quem o ligou
-        val src = source(visibility = AgentVisibility.PUBLIC)
-        val id = postAgentId(proactive(src.id!!, extra = ",\"visibility\":\"PUBLIC\""))
-        mockMvc.perform(put("/agents/$id/auto").header("Authorization", admin("B"))).andExpect(status().isNoContent)
-
-        putAgent(id, """{"name":"Assuntos","prompt":"p","kind":"PER_CALL","visibility":"PUBLIC"}""")
-            .andExpect(status().isOk).andExpect(jsonPath("$.autoEnabled").value(false))
-        assertFalse(autoRepository.exists("B", id))
-
-        mockMvc.perform(put("/agents/$id/auto").header("Authorization", admin("B"))).andExpect(status().isNoContent)
-        putAgent(id, proactive(src.id!!, extra = ",\"visibility\":\"PUBLIC\""))
-            .andExpect(status().isOk).andExpect(jsonPath("$.autoEnabled").value(true))
-        assertFalse(autoRepository.exists("B", id))
-    }
-
-    @Test
     fun `editar sem mudar o tipo nao religa proativo desligado`() {
         val src = source().id!!
         val id = postAgentId(proactive(src))
@@ -167,23 +150,23 @@ class ProactiveAgentApiTest : IntegrationTest() {
     }
 
     @Test
-    fun `nao muda o tipo de agente que e origem de proativo ativo`() {
+    fun `tipo do agente nao muda depois de criado`() {
         val src = source()
-        postAgent(proactive(src.id!!)).andExpect(status().isOk)
-        putAgent(src.id!!, proactive(source().id!!)).andExpect(status().isBadRequest)
+        val id = postAgentId(proactive(src.id!!))
+        putAgent(id, """{"name":"Assuntos","prompt":"p","kind":"PER_CALL"}""").andExpect(status().isBadRequest)
+        assertEquals(AgentKind.PROACTIVE, repository.findById(id).get().kind)
+
+        val perCall = source()
+        putAgent(perCall.id!!, proactive(src.id!!)).andExpect(status().isBadRequest)
+        assertEquals(AgentKind.PER_CALL, repository.findById(perCall.id!!).get().kind)
     }
 
     @Test
-    fun `agente por chamada ignora campos de agendamento e proativo vira por chamada limpando agenda`() {
-        val id = postAgentId(proactive(source().id!!))
-        putAgent(id, """{"name":"Assuntos","prompt":"Quais os assuntos?","kind":"PER_CALL"}""")
+    fun `agente por chamada ignora campos de agendamento`() {
+        postAgent("""{"name":"X","prompt":"p","sourceAgentId":1,"scheduleHours":[8],"scheduleDays":[1]}""")
             .andExpect(status().isOk)
-            .andExpect(jsonPath("$.kind").value("PER_CALL"))
             .andExpect(jsonPath("$.sourceAgentId").doesNotExist())
             .andExpect(jsonPath("$.scheduleHours").isEmpty)
-        val saved = repository.findById(id).get()
-        assertEquals(null, saved.scheduleHours)
-        assertEquals(2, saved.version)
     }
 
     private fun postAgentId(json: String): Long {

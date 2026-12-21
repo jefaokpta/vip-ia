@@ -1,6 +1,7 @@
 # Agentes de IA
 
-Um **agente** é um prompt que o vip-ia executa num LLM (via OpenRouter) para analisar chamadas. Existem dois tipos:
+Um **agente** é um prompt que o vip-ia executa num LLM (via OpenRouter) para analisar chamadas. Existem dois tipos, escolhidos na
+criação (depois de criado, o agente não muda de tipo):
 
 | Tipo | Quando roda | O que recebe | Onde aparece o resultado |
 | --- | --- | --- | --- |

@@ -29,9 +29,6 @@ interface AgentRepository : CrudRepository<AgentEntity, Long> {
     )
     fun findByIdVisibleTo(@Param("id") id: Long, @Param("companyId") companyId: String): AgentEntity?
 
-    @Query("SELECT COUNT(*) > 0 FROM agent WHERE kind = 'PROACTIVE' AND active = TRUE AND source_agent_id = :sourceId")
-    fun isSourceOfActiveProactive(@Param("sourceId") sourceId: Long): Boolean
-
     /** Proativos ativos que a empresa ligou no automático e ainda são visíveis a ela (mesma regra de findVisibleTo). */
     @Query(
         """SELECT a.* FROM agent a

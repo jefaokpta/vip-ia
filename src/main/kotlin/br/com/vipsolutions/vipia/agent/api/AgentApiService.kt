@@ -77,23 +77,17 @@ class AgentApiService(
         return saved.toResponse(user, if (autoStart) CallDirection.BOTH else null)
     }
 
-    /** `version` só sobe quando muda o que afeta o resultado: prompt, tipo, labels ou schema. */
+    /** O `kind` é fixo desde a criação. `version` só sobe quando muda o que afeta o resultado: prompt, saída, labels ou schema. */
     @Transactional
     fun update(user: UserPrincipal, id: Long, request: AgentRequest): AgentResponse {
         val current = editableOrFail(user, id)
         validate(request)
-        if (current.ownerCompanyId == null && request.kind == AgentKind.PROACTIVE) {
-            badRequest("Agente proativo nao pode ser de plataforma")
-        }
-        if (request.kind != current.kind && repository.isSourceOfActiveProactive(id)) {
-            badRequest("Agente e origem de um agente proativo ativo; o tipo nao pode mudar")
-        }
+        if (request.kind != current.kind) badRequest("O tipo do agente nao pode mudar depois de criado")
         val kind = kindFields(user, request, selfId = id)
         val outputLabels = kind.outputLabels
         val outputSchema = kind.outputSchema
         val changedOutput = request.prompt != current.prompt || kind.outputType != current.outputType ||
-            outputLabels != current.outputLabels || outputSchema != current.outputSchema || request.kind != current.kind
-        val now = Instant.now(clock)
+            outputLabels != current.outputLabels || outputSchema != current.outputSchema
         val saved = repository.save(
             current.copy(
                 name = request.name.trim(),
@@ -104,19 +98,13 @@ class AgentApiService(
                 outputSchema = outputSchema,
                 visibility = kind.visibility,
                 active = request.active,
-                kind = request.kind,
                 sourceAgentId = kind.sourceAgentId,
                 scheduleHours = kind.scheduleHours,
                 scheduleDays = kind.scheduleDays,
                 version = if (changedOutput) current.version + 1 else current.version,
-                updatedAt = now,
+                updatedAt = Instant.now(clock),
             )
         )
-        if (request.kind != current.kind) {
-            // O vínculo muda de sentido com o tipo (toda chamada x horários): ninguém herda o que ligou antes.
-            autoRepository.unlinkAll(id)
-            if (request.kind == AgentKind.PROACTIVE) autoRepository.link(user.companyId, id, CallDirection.BOTH, now)
-        }
         return saved.toResponse(user, autoRepository.directionOf(user.companyId, id))
     }
 
