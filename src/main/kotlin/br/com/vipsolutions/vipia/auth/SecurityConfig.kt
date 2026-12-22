@@ -52,6 +52,7 @@ class SecurityConfig(private val filterToken: FilterToken) {
             registerCorsConfiguration("/proactive-runs/daily", config)
             registerCorsConfiguration("/internal/llm-models", config)
             registerCorsConfiguration("/internal/llm-price-limit", config)
+            registerCorsConfiguration("/internal/embedding-config", config)
         }
     }
 }

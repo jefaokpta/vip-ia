@@ -89,6 +89,25 @@ class UsageService(
         )
     }
 
+    /**
+     * Embeddings no OpenRouter: na criação dos trechos `referenceId` é a transcrição; na busca é 0 (a busca não tem
+     * registro próprio e o texto buscado não é gravado).
+     */
+    fun recordEmbedding(companyId: String, referenceId: Long, model: String, inputTokens: Int?, cost: BigDecimal?, now: Instant) {
+        repository.save(
+            UsageRecordEntity(
+                companyId = companyId,
+                usageType = UsageType.EMBEDDING,
+                referenceId = referenceId,
+                provider = UsageProvider.OPENROUTER,
+                model = model,
+                inputTokens = inputTokens,
+                cost = cost,
+                createdAt = now,
+            )
+        )
+    }
+
     fun transcriptionCost(audioSeconds: Double): BigDecimal =
         BigDecimal.valueOf(audioSeconds)
             .multiply(elevenLabsProperties.costPerHour)

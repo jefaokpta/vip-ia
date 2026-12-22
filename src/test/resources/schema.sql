@@ -138,6 +138,51 @@ CREATE TABLE IF NOT EXISTS llm_price_limit
     updated_at           TIMESTAMP(3)   NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS embedding_config
+(
+    id          INT           NOT NULL PRIMARY KEY,
+    model       VARCHAR(100),
+    dims        INT           NOT NULL,
+    band_high   DECIMAL(4, 3) NOT NULL,
+    band_medium DECIMAL(4, 3) NOT NULL,
+    band_low    DECIMAL(4, 3) NOT NULL,
+    updated_at  TIMESTAMP(3)  NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS embedding_job
+(
+    id               BIGINT AUTO_INCREMENT PRIMARY KEY,
+    company_id       VARCHAR(255)  NOT NULL,
+    transcription_id BIGINT        NOT NULL,
+    model            VARCHAR(100)  NOT NULL,
+    status           VARCHAR(20)   NOT NULL,
+    attempts         INT           NOT NULL DEFAULT 0,
+    next_attempt_at  TIMESTAMP(3)  NOT NULL,
+    last_error       VARCHAR(1000),
+    created_at       TIMESTAMP(3)  NOT NULL,
+    updated_at       TIMESTAMP(3)  NOT NULL,
+    CONSTRAINT uk_embedding_job UNIQUE (transcription_id, model)
+);
+
+CREATE TABLE IF NOT EXISTS call_chunk
+(
+    id               BIGINT AUTO_INCREMENT PRIMARY KEY,
+    company_id       VARCHAR(255)  NOT NULL,
+    cdr_unique_id    VARCHAR(255)  NOT NULL,
+    transcription_id BIGINT        NOT NULL,
+    call_start_time  TIMESTAMP(3)  NOT NULL,
+    chunk_idx        INT           NOT NULL,
+    start_second     DOUBLE        NOT NULL,
+    text             TEXT          NOT NULL,
+    model            VARCHAR(100)  NOT NULL,
+    dims             INT           NOT NULL,
+    vector           VARBINARY(1536) NOT NULL,
+    scale            FLOAT         NOT NULL,
+    created_at       TIMESTAMP(3)  NOT NULL,
+    CONSTRAINT uk_call_chunk UNIQUE (transcription_id, model, chunk_idx)
+);
+CREATE INDEX IF NOT EXISTS idx_call_chunk_search ON call_chunk (company_id, model, call_start_time);
+
 CREATE TABLE IF NOT EXISTS proactive_run
 (
     id              BIGINT AUTO_INCREMENT PRIMARY KEY,

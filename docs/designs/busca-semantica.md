@@ -299,7 +299,8 @@ Caminhos relativos à raiz de cada repositório. Pacote Kotlin base: `br/com/vip
 - **Trechos:** alvo de ~1.200 caracteres por trecho, com falas inteiras e uma fala de sobreposição com o trecho
   anterior. Uma fala maior que o alvo vira trecho sozinha, cortada em ~2.000 caracteres. Os valores ficam em
   `application.yml` (`vip-ia.search.chunk-target-chars`, `chunk-max-chars`) para ajuste após teste.
-- **Tentativas:** 5, com espera de 1, 5, 15, 60 e 180 minutos (padrão de `RetryPolicy`). Timeout HTTP de 10 s.
+- **Tentativas:** 5, com backoff exponencial de base 5 min (`RetryPolicy`): esperas de 5, 10, 20 e 40 minutos, cobrindo
+  cerca de 1 hora de OpenRouter fora do ar. Timeout HTTP de 10 s.
 - **Faixas:** `bandHigh`, `bandMedium` e `bandLow` (nota mínima) gravados na configuração. Valores iniciais de 0,60,
   0,45 e 0,35, a recalibrar por modelo.
 - **Cache:** teto de 1 GB (`vip-ia.search.cache-max-bytes`), entradas sem uso por 30 min descartadas, dia de hoje

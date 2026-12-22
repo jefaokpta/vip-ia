@@ -10,6 +10,7 @@ Registro versionado do schema MySQL 8 do vip-ia (banco próprio, não compartilh
 - `create_platform_prompt.sql` → tabela `platform_prompt` e os textos iniciais das linhas 1 a 3.
 - `create_llm_price_limit.sql` → tabela `llm_price_limit` (linha única).
 - `seed_agents.sql` → agentes fixos da plataforma (ids 1 e 2) e modelos LLM (ids de modelo são placeholders).
+- `create_call_chunk.sql` → tabelas `embedding_config` (linha única; `model` NULL = busca desligada), `embedding_job` (`UNIQUE (transcription_id, model)`) e `call_chunk` (vetor int8 em BLOB; `INDEX (company_id, model, call_start_time)`).
 - `create_usage_record.sql` → tabela `usage_record`: `INDEX idx_usage_company_created (company_id, created_at)`, `INDEX idx_usage_reference (reference_id, usage_type)`.
 
 ## Invariants

@@ -66,6 +66,17 @@ vip-ia:
     # maior que llm-timeout x modelos tentados em sequência (max 3 x 60s = 3min)
     stuck-timeout: PT5M
     llm-timeout: PT60S
+  search:
+    poll-interval: PT10S
+    batch-size: 20
+    max-concurrency: 4
+    # esperas de 5, 10, 20 e 40 min: cobre ~1h de OpenRouter fora do ar
+    max-attempts: 5
+    retry-base-delay: PT5M
+    stuck-timeout: PT5M
+    http-timeout: PT10S
+    chunk-target-chars: 1200
+    chunk-max-chars: 2000
   kafka:
     listener:
       auto-startup: true

@@ -2,7 +2,9 @@
 
 Scripts a rodar manualmente no MySQL de produção do vip-ia, na ordem.
 
-**Nenhuma migration pendente.** Em 2026-12-21 todas as seções abaixo já estavam aplicadas no banco que será o de produção,
+**Pendente:** a seção de 2026-12-22 (busca semântica), no fim deste arquivo.
+
+Em 2026-12-21 todas as seções abaixo já estavam aplicadas no banco que será o de produção,
 e os scripts de alteração foram integrados aos originais e removidos do repo:
 
 | Script removido | Integrado em |
@@ -113,3 +115,12 @@ Rodar com `--default-character-set=utf8mb4`, depois de `alter_proactive_run_comp
 1. `src/main/resources/db/migration/alter_builtin_agents.sql` (cria ou converte os agentes 1 "Resumo da chamada" e 2 "Assunto mais falado do dia" em agentes da plataforma; cria `company_agent_defaults`)
 
 Se os ids 1 ou 2 já forem de agentes de outro tipo, o script para na primeira consulta sem alterar nada.
+
+## 2026-12-22 — Busca semântica nas conversas (fase 1)
+
+Rodar antes de subir a nova versão:
+
+1. `src/main/resources/db/migration/create_call_chunk.sql` (tabelas `embedding_config`, `embedding_job` e `call_chunk`;
+   a busca nasce desligada, sem modelo de embedding)
+
+Em banco novo, este script entra junto com os outros `create_*.sql`.

@@ -34,6 +34,9 @@ abstract class IntegrationTest {
 
     @BeforeEach
     fun cleanDatabase() {
+        jdbcTemplate.execute("DELETE FROM call_chunk")
+        jdbcTemplate.execute("DELETE FROM embedding_job")
+        jdbcTemplate.execute("DELETE FROM embedding_config")
         jdbcTemplate.execute("DELETE FROM proactive_run")
         jdbcTemplate.execute("DELETE FROM agent_run")
         jdbcTemplate.execute("DELETE FROM company_agent_auto")

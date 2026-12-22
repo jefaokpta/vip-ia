@@ -105,6 +105,9 @@ TranscriptionProcessor (@Scheduled + virtual threads, concorrência limitada)
     └─ (fase 2) cria agent_run PENDING para cada agente automático da empresa
 AgentRunProcessor (fase 2) → AgentExecutor → ChatModel/OpenRouter (fallback entre os llm_model por prioridade)
     → agent_run DONE (prompt_snapshot, model_used, tokens, cost) + usage_record (tokens/custo)
+EmbeddingJobProcessor (busca semântica) → só com modelo em embedding_config: divide a conversa em trechos,
+    1 chamada de embeddings no OpenRouter por transcrição → call_chunk (vetor int8 em BLOB) + usage_record EMBEDDING;
+    falha esgotada deixa a chamada fora da busca, sem afetar transcrição nem agentes
 ```
 
 - **Idempotência:** chave única `(company_id, cdr_unique_id, record_name)`; mensagem repetida é ignorada.
