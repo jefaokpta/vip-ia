@@ -37,13 +37,18 @@ jobs:
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
         run: ssh-keyscan -p "${DEPLOY_PORT:-22}" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
 
-      - name: Upload JAR
+      - name: Upload JAR, Compose and migrations
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
         run: |
           scp -P "${DEPLOY_PORT:-22}" \
             build/libs/vip-ia-0.0.1-SNAPSHOT.jar \
+            docker-homolog/Dockerfile \
+            docker-homolog/docker-compose.yml \
+            actions@"$DEPLOY_HOST":/opt/vip-ia/
+          scp -P "${DEPLOY_PORT:-22}" -r \
+            src/main/resources/db/migration \
             actions@"$DEPLOY_HOST":/opt/vip-ia/
 
       - name: Restart container
