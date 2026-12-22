@@ -1,6 +1,7 @@
 package br.com.vipsolutions.vipia.search
 
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.RowCallbackHandler
 import org.springframework.stereotype.Repository
 import java.sql.Timestamp
 import java.time.Instant
@@ -19,6 +20,9 @@ data class CallChunk(
     val vector: ByteArray,
     val scale: Float,
 )
+
+/** Texto de um trecho vencedor, lido só depois da varredura. */
+data class ChunkText(val id: Long, val text: String, val startSecond: Double)
 
 @Repository
 class CallChunkRepository(private val jdbcTemplate: JdbcTemplate) {
@@ -52,4 +56,51 @@ class CallChunkRepository(private val jdbcTemplate: JdbcTemplate) {
             },
             transcriptionId,
         )
+
+    /** Vetores de uma empresa num intervalo, só com o necessário para a varredura (sem o texto). */
+    fun forEachVector(
+        companyId: String,
+        model: String,
+        dims: Int,
+        from: Instant,
+        to: Instant,
+        consumer: (id: Long, cdrUniqueId: String, callStartTime: Instant, vector: ByteArray, scale: Float) -> Unit,
+    ) {
+        jdbcTemplate.query(
+            """SELECT id, cdr_unique_id, call_start_time, vector, scale FROM call_chunk
+               WHERE company_id = ? AND model = ? AND call_start_time >= ? AND call_start_time < ? AND dims = ?""",
+            RowCallbackHandler { rs -> consumer(rs.getLong(1), rs.getString(2), rs.getTimestamp(3).toInstant(), rs.getBytes(4), rs.getFloat(5)) },
+            companyId, model, Timestamp.from(from), Timestamp.from(to), dims,
+        )
+    }
+
+    /** Texto e início dos trechos vencedores, sempre filtrando pela empresa. */
+    fun findTexts(companyId: String, ids: Collection<Long>): Map<Long, ChunkText> {
+        if (ids.isEmpty()) return emptyMap()
+        val marks = ids.joinToString(",") { "?" }
+        return jdbcTemplate.query(
+            "SELECT id, text, start_second FROM call_chunk WHERE company_id = ? AND id IN ($marks)",
+            { rs, _ -> ChunkText(rs.getLong(1), rs.getString(2), rs.getDouble(3)) },
+            companyId, *ids.toTypedArray(),
+        ).associateBy { it.id }
+    }
+
+    /**
+     * Cobertura do período: transcrições concluídas e, delas, as que já passaram pela fila de embeddings do modelo
+     * atual (com ou sem trechos).
+     */
+    fun coverage(companyId: String, model: String, from: Instant, to: Instant): Pair<Int, Int> {
+        val total = jdbcTemplate.queryForObject(
+            """SELECT COUNT(*) FROM transcription
+               WHERE company_id = ? AND status = 'DONE' AND call_start_time >= ? AND call_start_time < ?""",
+            Int::class.java, companyId, Timestamp.from(from), Timestamp.from(to),
+        ) ?: 0
+        val indexed = jdbcTemplate.queryForObject(
+            """SELECT COUNT(*) FROM embedding_job j JOIN transcription t ON t.id = j.transcription_id
+               WHERE t.company_id = ? AND t.status = 'DONE' AND t.call_start_time >= ? AND t.call_start_time < ?
+                 AND j.model = ? AND j.status = 'DONE'""",
+            Int::class.java, companyId, Timestamp.from(from), Timestamp.from(to), model,
+        ) ?: 0
+        return indexed to total
+    }
 }

@@ -108,6 +108,10 @@ AgentRunProcessor (fase 2) → AgentExecutor → ChatModel/OpenRouter (fallback 
 EmbeddingJobProcessor (busca semântica) → só com modelo em embedding_config: divide a conversa em trechos,
     1 chamada de embeddings no OpenRouter por transcrição → call_chunk (vetor int8 em BLOB) + usage_record EMBEDDING;
     falha esgotada deixa a chamada fora da busca, sem afetar transcrição nem agentes
+POST /search (AGENT_READER, empresa do token) → SearchService: embedding da consulta (com instrução Qwen3, cache de
+    10 min só em memória; o texto buscado nunca é gravado) → VectorStore varre dia a dia (cache por empresa/modelo/dia,
+    hoje nunca cacheado, teto de 1 GB) → agrupa por chamada, faixas, cobertura e mais parecida fora do período.
+    2 buscas simultâneas, 15 s no máximo (`truncated`); 420 mil trechos de 768 dimensões varrem em ~350 ms
 ```
 
 - **Idempotência:** chave única `(company_id, cdr_unique_id, record_name)`; mensagem repetida é ignorada.

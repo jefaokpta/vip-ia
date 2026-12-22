@@ -24,4 +24,23 @@ data class SearchProperties(
     val chunkTargetChars: Int = 1200,
     /** Tamanho máximo de um trecho; uma fala maior que isso é cortada. */
     val chunkMaxChars: Int = 2000,
+    /** Teto de memória do cache de vetores por (empresa, modelo, dia). */
+    val cacheMaxBytes: Long = 1_073_741_824,
+    /** Dia sem uso há mais que isso sai do cache. */
+    val cacheIdleTtl: Duration = Duration.ofMinutes(30),
+    /** Buscas simultâneas por instância. */
+    val maxConcurrentSearches: Int = 2,
+    /** Espera por uma vaga de busca antes de responder 429. */
+    val searchQueueWait: Duration = Duration.ofSeconds(2),
+    /** Tempo máximo de varredura; passou disso, devolve o que achou com `truncated`. */
+    val searchTimeout: Duration = Duration.ofSeconds(15),
+    /** Trechos mantidos no heap durante a varredura. */
+    val topKChunks: Int = 2000,
+    /** Validade do embedding da consulta em memória (o texto não é gravado em lugar nenhum). */
+    val queryCacheTtl: Duration = Duration.ofMinutes(10),
+    /**
+     * Instrução posta antes do texto buscado (`Instruct: ...\nQuery:...`), como o Qwen3-Embedding recomenda para
+     * consultas; os trechos vão sem instrução. Vazia, envia só o texto.
+     */
+    val queryInstruction: String = "Given a search query about a phone call, retrieve the conversation excerpts that match it",
 )

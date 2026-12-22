@@ -77,6 +77,13 @@ vip-ia:
     http-timeout: PT10S
     chunk-target-chars: 1200
     chunk-max-chars: 2000
+    cache-max-bytes: 1073741824
+    cache-idle-ttl: PT30M
+    max-concurrent-searches: 2
+    search-queue-wait: PT2S
+    search-timeout: PT15S
+    top-k-chunks: 2000
+    query-cache-ttl: PT10M
   kafka:
     listener:
       auto-startup: true
