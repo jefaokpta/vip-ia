@@ -101,7 +101,7 @@ vip-ia:
 
   credits:
     refresh-interval: PT15M
-    open-router-low-usd: ${CREDITS_OPENROUTER_LOW_USD:10}
+    open-router-low-usd: ${CREDITS_OPENROUTER_LOW_USD:5}
     eleven-labs-low-percent: ${CREDITS_ELEVENLABS_LOW_PERCENT:10}
 
 management:
