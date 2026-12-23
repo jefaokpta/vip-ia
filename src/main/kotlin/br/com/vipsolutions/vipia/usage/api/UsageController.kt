@@ -2,6 +2,8 @@ package br.com.vipsolutions.vipia.usage.api
 
 import br.com.vipsolutions.vipia.usage.UsageType
 import br.com.vipsolutions.vipia.usage.api.dto.UsageReport
+import br.com.vipsolutions.vipia.usage.credits.ProviderCredits
+import br.com.vipsolutions.vipia.usage.credits.ProviderCreditsService
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
@@ -31,6 +33,7 @@ data class CompanyUsage(val companyId: String, val total: BigDecimal, val byType
 class UsageController(
     private val repository: UsageReportRepository,
     private val clock: Clock,
+    private val credits: ProviderCreditsService,
 ) {
 
     @GetMapping
@@ -59,4 +62,9 @@ class UsageController(
         }.sortedByDescending { it.total }
         return UsageTotals(from, to, byType.fold(BigDecimal.ZERO) { sum, t -> sum + t.cost }, byType, byCompany)
     }
+
+    /** Créditos restantes na OpenRouter e na ElevenLabs (cache de até 15 min), com o indicador de saldo baixo. */
+    @GetMapping("/credits")
+    @PreAuthorize("hasAuthority('ROLE_SAAS_FINANCE')")
+    fun credits(): List<ProviderCredits> = credits.current()
 }

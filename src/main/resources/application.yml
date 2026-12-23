@@ -99,6 +99,11 @@ vip-ia:
     # maior que elevenlabs.timeout-seconds + download do S3
     stuck-timeout: PT10M
 
+  credits:
+    refresh-interval: PT15M
+    open-router-low-usd: ${CREDITS_OPENROUTER_LOW_USD:10}
+    eleven-labs-low-percent: ${CREDITS_ELEVENLABS_LOW_PERCENT:10}
+
 management:
   endpoints:
     web:

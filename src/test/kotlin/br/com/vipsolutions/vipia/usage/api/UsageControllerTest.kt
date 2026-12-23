@@ -101,4 +101,17 @@ class UsageControllerTest : IntegrationTest() {
             .andExpect(status().isForbidden)
         mockMvc.perform(get("/internal/usage/totals")).andExpect(status().isUnauthorized)
     }
+
+    @Test
+    fun `creditos dos provedores so para o financeiro e cada um com seu estado`() {
+        mockMvc.perform(get("/internal/usage/credits").header("Authorization", TestTokens.bearer(roles = listOf("ROLE_SAAS_SUPPORT"))))
+            .andExpect(status().isForbidden)
+        mockMvc.perform(get("/internal/usage/credits").header("Authorization", TestTokens.bearer(roles = listOf("ROLE_SAAS_FINANCE"))))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$", hasSize<Any>(2)))
+            .andExpect(jsonPath("$[0].provider").value("OPENROUTER"))
+            .andExpect(jsonPath("$[1].provider").value("ELEVENLABS"))
+            // no teste as APIs apontam para localhost:0: a falha vira "indisponível", não erro 500
+            .andExpect(jsonPath("$[0].available").value(false))
+    }
 }

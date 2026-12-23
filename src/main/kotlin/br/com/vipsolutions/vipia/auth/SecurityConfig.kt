@@ -55,6 +55,7 @@ class SecurityConfig(private val filterToken: FilterToken) {
             registerCorsConfiguration("/internal/embedding-config", config)
             registerCorsConfiguration("/search", config)
             registerCorsConfiguration("/internal/usage/totals", config)
+            registerCorsConfiguration("/internal/usage/credits", config)
             registerCorsConfiguration("/search/status", config)
         }
     }
