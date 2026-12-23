@@ -1,5 +1,6 @@
 package br.com.vipsolutions.vipia.usage.credits
 
+import br.com.vipsolutions.vipia.alert.TelegramNotifier
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Service
@@ -35,6 +36,7 @@ class ProviderCreditsService(
     private val fetcher: ProviderCreditsFetcher,
     private val properties: CreditsProperties,
     private val clock: Clock,
+    private val telegram: TelegramNotifier,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
     private val snapshot = AtomicReference<List<ProviderCredits>?>(null)
@@ -49,10 +51,13 @@ class ProviderCreditsService(
         val previous = snapshot.getAndSet(result)
         result.filter { it.low }.forEach { credits ->
             if (previous?.firstOrNull { it.provider == credits.provider }?.low != true) {
-                log.warn(
-                    "Créditos baixos no provedor {}: restante {}{}",
-                    credits.provider, credits.remaining, credits.keyRemaining?.let { " (chave: $it)" } ?: "",
-                )
+                val detail = when (credits.provider) {
+                    CreditsProvider.OPENROUTER -> "saldo US$ ${credits.remaining}" +
+                        (credits.keyRemaining?.let { ", limite da chave US$ $it" } ?: "")
+                    CreditsProvider.ELEVENLABS -> "${credits.remaining} de ${credits.limit} créditos"
+                }
+                log.warn("Créditos baixos no provedor {}: {}", credits.provider, detail)
+                telegram.send("⚠️ vip-ia: créditos baixos em ${credits.provider} ($detail)")
             }
         }
         return result
