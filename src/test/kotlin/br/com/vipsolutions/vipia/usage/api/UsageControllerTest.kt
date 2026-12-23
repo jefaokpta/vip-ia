@@ -63,4 +63,34 @@ class UsageControllerTest : IntegrationTest() {
     fun `sem token retorna 401`() {
         mockMvc.perform(request()).andExpect(status().isUnauthorized)
     }
+
+    @Test
+    fun `painel de consumo soma o custo de todas as empresas por tipo nos ultimos 30 dias`() {
+        val now = Instant.now()
+        fun record(company: String, type: UsageType, cost: String, daysAgo: Long) = usageRepository.save(
+            UsageRecordEntity(
+                companyId = company, usageType = type, referenceId = 1, provider = UsageProvider.OPENROUTER,
+                model = "m", cost = java.math.BigDecimal(cost), createdAt = now.minus(java.time.Duration.ofDays(daysAgo)),
+            )
+        )
+        record("100023", UsageType.TRANSCRIPTION, "1.50", 1)
+        record("200000", UsageType.TRANSCRIPTION, "2.00", 10)
+        record("100023", UsageType.AGENT_RUN, "0.25", 2)
+        record("100023", UsageType.AGENT_RUN, "9.00", 40)
+
+        mockMvc.perform(get("/internal/usage/totals").header("Authorization", TestTokens.bearer(roles = listOf("ROLE_SAAS_FINANCE"))))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.total").value(3.75))
+            .andExpect(jsonPath("$.byType", hasSize<Any>(UsageType.entries.size)))
+            .andExpect(jsonPath("$.byType[?(@.usageType == 'TRANSCRIPTION')].cost").value(3.5))
+            .andExpect(jsonPath("$.byType[?(@.usageType == 'AGENT_RUN')].records").value(1))
+            .andExpect(jsonPath("$.byType[?(@.usageType == 'EMBEDDING')].cost").value(0))
+    }
+
+    @Test
+    fun `painel de consumo so para o financeiro da plataforma`() {
+        mockMvc.perform(get("/internal/usage/totals").header("Authorization", TestTokens.bearer(roles = listOf("ROLE_SAAS_SUPPORT"))))
+            .andExpect(status().isForbidden)
+        mockMvc.perform(get("/internal/usage/totals")).andExpect(status().isUnauthorized)
+    }
 }

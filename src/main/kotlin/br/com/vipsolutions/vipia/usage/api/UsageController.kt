@@ -1,17 +1,27 @@
 package br.com.vipsolutions.vipia.usage.api
 
+import br.com.vipsolutions.vipia.usage.UsageType
 import br.com.vipsolutions.vipia.usage.api.dto.UsageReport
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import java.math.BigDecimal
+import java.time.Clock
+import java.time.Duration
 import java.time.Instant
+
+/** Total (US$) do período e custo de cada tipo de uso, com todos os tipos presentes (zero quando não houve uso). */
+data class UsageTotals(val from: Instant, val to: Instant, val total: BigDecimal, val byType: List<UsageTypeTotal>)
 
 /** Consumido pelo relatório financeiro (manager). Roles são cumulativas: SAAS_ADMIN também tem SAAS_FINANCE. */
 @RestController
 @RequestMapping("/internal/usage")
-class UsageController(private val repository: UsageReportRepository) {
+class UsageController(
+    private val repository: UsageReportRepository,
+    private val clock: Clock,
+) {
 
     @GetMapping
     @PreAuthorize("hasAuthority('ROLE_SAAS_FINANCE')")
@@ -20,4 +30,15 @@ class UsageController(private val repository: UsageReportRepository) {
         @RequestParam from: Instant,
         @RequestParam to: Instant,
     ): UsageReport = UsageReport(companyId, from, to, repository.summarize(companyId, from, to))
+
+    /** Painel de consumo de IA da plataforma: custo por tipo nos últimos [days] dias (todas as empresas, todos os tipos). */
+    @GetMapping("/totals")
+    @PreAuthorize("hasAuthority('ROLE_SAAS_FINANCE')")
+    fun totals(@RequestParam(defaultValue = "30") days: Long): UsageTotals {
+        val to = clock.instant()
+        val from = to.minus(Duration.ofDays(days.coerceIn(1, 366)))
+        val found = repository.totalsByType(from, to).associateBy { it.usageType }
+        val byType = UsageType.entries.map { found[it] ?: UsageTypeTotal(it, 0, BigDecimal.ZERO) }
+        return UsageTotals(from, to, byType.fold(BigDecimal.ZERO) { sum, t -> sum + t.cost }, byType)
+    }
 }

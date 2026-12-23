@@ -54,6 +54,7 @@ class SecurityConfig(private val filterToken: FilterToken) {
             registerCorsConfiguration("/internal/llm-price-limit", config)
             registerCorsConfiguration("/internal/embedding-config", config)
             registerCorsConfiguration("/search", config)
+            registerCorsConfiguration("/internal/usage/totals", config)
             registerCorsConfiguration("/search/status", config)
         }
     }

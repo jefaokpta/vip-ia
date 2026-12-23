@@ -39,4 +39,16 @@ class UsageReportRepository(private val jdbc: NamedParameterJdbcTemplate) {
             cost = rs.getBigDecimal("cost"),
         )
     }
+
+    /** Custo de toda a plataforma (todas as empresas) por tipo de uso no período. */
+    fun totalsByType(from: Instant, to: Instant): List<UsageTypeTotal> = jdbc.query(
+        """SELECT usage_type, COUNT(*) AS records, COALESCE(SUM(cost), 0) AS cost
+           FROM usage_record
+           WHERE created_at >= :from AND created_at < :to
+           GROUP BY usage_type""",
+        MapSqlParameterSource().addValue("from", Timestamp.from(from)).addValue("to", Timestamp.from(to)),
+    ) { rs, _ -> UsageTypeTotal(UsageType.valueOf(rs.getString("usage_type")), rs.getLong("records"), rs.getBigDecimal("cost")) }
 }
+
+/** Custo (US$) e quantidade de registros de um tipo de uso. */
+data class UsageTypeTotal(val usageType: UsageType, val records: Long, val cost: java.math.BigDecimal)
