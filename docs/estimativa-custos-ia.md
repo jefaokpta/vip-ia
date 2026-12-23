@@ -94,23 +94,27 @@ por minutos de chamada processados no mês, e não por número de chamadas.
 | Minutos de chamada por mês | 300 | 3.000 | 15.000 | 75.000 |
 | Equivale a (chamadas de 10 min) | ~30 | ~300 (~14/dia útil) | ~1.500 (~70/dia útil) | ~7.500 (~340/dia útil) |
 | Minuto excedente | bloqueia | R$ 0,06 | R$ 0,05 | R$ 0,045 |
-| Agentes automáticos por chamada | 1 (resumo padrão) | 2 | 5 | ilimitado |
-| Agentes proativos | 1 (assuntos do dia) | 2 | 5 | 10 |
+| Agentes automáticos por chamada | 1 (resumo padrão) | 10 | 20 | 30 |
+| Agentes proativos | 1 (assuntos do dia) | 10 | 20 | 30 |
 | Busca por assunto | sim | sim | sim | sim |
 | Identificação de nomes | sim | sim | sim | sim |
 | Validade | 30 dias (teste) | mensal | mensal | mensal |
 
 A busca por assunto fica liberada em todos os planos, sempre limitada aos últimos 3 meses (100 dias), o limite atual
-da plataforma. O custo dela e dos agentes proativos é pequeno (menos de 1% do total).
+da plataforma. O custo da busca é desprezível. Os agentes custam ~R$ 0,002 por execução numa chamada de 10 min;
+o impacto de muitos agentes na margem está na tabela abaixo.
 
 ### Margem estimada (franquia toda usada)
 
-| Plano | Custo estimado | Preço | Margem bruta |
-|---|---|---|---|
-| Gratuito | ~R$ 6 | R$ 0 | custo de aquisição |
-| Básico | ~R$ 58 | R$ 149 | ~61% |
-| Intermediário | ~R$ 290 | R$ 699 | ~58% |
-| Avançado | ~R$ 1.450 | R$ 3.290 | ~56% |
+O cenário típico considera a franquia de minutos toda usada com o resumo e a identificação de nomes em cada chamada
+(a base desta estimativa). O pior caso soma todos os agentes do plano ligados em todas as chamadas.
+
+| Plano | Preço | Custo típico | Margem típica | Custo no pior caso | Margem no pior caso |
+|---|---|---|---|---|---|
+| Gratuito | R$ 0 | ~R$ 6 | custo de aquisição | ~R$ 7 | custo de aquisição |
+| Básico | R$ 149 | ~R$ 58 | ~61% | ~R$ 73 | ~51% |
+| Intermediário | R$ 699 | ~R$ 290 | ~58% | ~R$ 370 | ~47% |
+| Avançado | R$ 3.290 | ~R$ 1.450 | ~56% | ~R$ 2.060 | ~37% |
 
 Na prática a margem tende a ser maior, porque a maioria dos clientes não usa a franquia inteira. O minuto excedente
 (R$ 0,045 a R$ 0,06) fica entre 2,2 e 3 vezes o custo, o que protege contra clientes que estouram a franquia.
@@ -131,3 +135,13 @@ R$ 0,04** (margem de ~45%) e, se possível, negociação de volume direto com a 
 - **Implementação:** hoje a plataforma registra o consumo (`usage_record`), mas **não aplica limites**. Os planos
   exigem desenvolvimento: plano por empresa, contagem de minutos no mês, bloqueio ou cobrança de excedente e limites
   de agentes automáticos e proativos.
+
+### Teoria dos agentes liberados
+Dá para liberar os agentes, mas cobrar cada execução à parte não compensa: pelos números da própria estimativa, o custo dos agentes é pequeno demais.
+
+O custo dos agentes, usando a própria estimativa:
+- Uma execução de agente numa chamada de 10 min custa cerca de US$ 0,0004 (~R$ 0,002). Um minuto de transcrição custa ~R$ 0,02, ou seja, uma execução vale uns 0,1 minuto.
+- No seu cenário, com poucos minutos e muitos agentes: plano Básico, 3.000 min (~300 chamadas), com 20 agentes automáticos em cada chamada.
+  - Isso dá 6.000 execuções, ~R$ 13 por mês.
+  - Com 50 agentes seriam ~R$ 33, contra uma mensalidade de R$ 149.
+- Os proativos também são baratos: 6 execuções por dia, ~R$ 2 a R$ 10 por mês cada um, conforme o volume de chamadas.
