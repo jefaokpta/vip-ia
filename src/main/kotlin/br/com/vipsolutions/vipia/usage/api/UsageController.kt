@@ -13,7 +13,17 @@ import java.time.Duration
 import java.time.Instant
 
 /** Total (US$) do período e custo de cada tipo de uso, com todos os tipos presentes (zero quando não houve uso). */
-data class UsageTotals(val from: Instant, val to: Instant, val total: BigDecimal, val byType: List<UsageTypeTotal>)
+data class UsageTotals(
+    val from: Instant,
+    val to: Instant,
+    val total: BigDecimal,
+    val byType: List<UsageTypeTotal>,
+    /** Empresas com consumo no período, da que mais gastou para a que menos gastou. */
+    val byCompany: List<CompanyUsage>,
+)
+
+/** Consumo de uma empresa: total e custo de cada tipo (todos os tipos presentes, zero quando não usou). */
+data class CompanyUsage(val companyId: String, val total: BigDecimal, val byType: Map<UsageType, BigDecimal>)
 
 /** Consumido pelo relatório financeiro (manager). Roles são cumulativas: SAAS_ADMIN também tem SAAS_FINANCE. */
 @RestController
@@ -39,6 +49,14 @@ class UsageController(
         val from = to.minus(Duration.ofDays(days.coerceIn(1, 366)))
         val found = repository.totalsByType(from, to).associateBy { it.usageType }
         val byType = UsageType.entries.map { found[it] ?: UsageTypeTotal(it, 0, BigDecimal.ZERO) }
-        return UsageTotals(from, to, byType.fold(BigDecimal.ZERO) { sum, t -> sum + t.cost }, byType)
+        val byCompany = repository.costsByCompany(from, to).groupBy { it.companyId }.map { (companyId, costs) ->
+            val costByType = costs.associate { it.usageType to it.cost }
+            CompanyUsage(
+                companyId,
+                costs.fold(BigDecimal.ZERO) { sum, c -> sum + c.cost },
+                UsageType.entries.associateWith { costByType[it] ?: BigDecimal.ZERO },
+            )
+        }.sortedByDescending { it.total }
+        return UsageTotals(from, to, byType.fold(BigDecimal.ZERO) { sum, t -> sum + t.cost }, byType, byCompany)
     }
 }

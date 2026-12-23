@@ -85,6 +85,14 @@ class UsageControllerTest : IntegrationTest() {
             .andExpect(jsonPath("$.byType[?(@.usageType == 'TRANSCRIPTION')].cost").value(3.5))
             .andExpect(jsonPath("$.byType[?(@.usageType == 'AGENT_RUN')].records").value(1))
             .andExpect(jsonPath("$.byType[?(@.usageType == 'EMBEDDING')].cost").value(0))
+            .andExpect(jsonPath("$.byCompany", hasSize<Any>(2)))
+            .andExpect(jsonPath("$.byCompany[0].companyId").value("200000"))
+            .andExpect(jsonPath("$.byCompany[0].total").value(2.0))
+            .andExpect(jsonPath("$.byCompany[1].companyId").value("100023"))
+            .andExpect(jsonPath("$.byCompany[1].total").value(1.75))
+            .andExpect(jsonPath("$.byCompany[1].byType.TRANSCRIPTION").value(1.5))
+            .andExpect(jsonPath("$.byCompany[1].byType.AGENT_RUN").value(0.25))
+            .andExpect(jsonPath("$.byCompany[1].byType.EMBEDDING").value(0))
     }
 
     @Test
